@@ -1818,16 +1818,14 @@
             updatePageNumbers();
 
             // Add mousedown handler to toolbar buttons to save selection
-            const toolbar = document.querySelector('.editor-toolbar');
-            if (toolbar) {
-                const buttons = toolbar.querySelectorAll('.toolbar-btn');
-                buttons.forEach(btn => {
-                    btn.addEventListener('mousedown', (e) => {
-                        e.preventDefault();
-                        saveSelection();
-                    });
-                });
-            }
+            // Use event delegation to work with buttons added dynamically
+            document.addEventListener('mousedown', (e) => {
+                const btn = e.target.closest('.toolbar-btn');
+                if (btn && btn.closest('.editor-toolbar')) {
+                    console.log('Toolbar button mousedown:', btn);
+                    saveSelection();
+                }
+            }, true); // Use capture phase to catch before other handlers
 
             // Add animation styles
             const style = document.createElement('style');
