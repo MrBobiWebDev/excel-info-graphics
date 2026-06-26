@@ -1,0 +1,3 @@
+2026-06-26 17:58:26.512066+03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLNonTransientException: Объект уже закрыт
+The object is already closed [90007-224]

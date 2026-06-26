@@ -1,0 +1,472 @@
+<!DOCTYPE html>
+<html xmlns:th="http://www.thymeleaf.org" lang="ru">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Knowledge Base - Коммерческие предложения</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        body {
+            font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, 'Helvetica Neue', Arial, sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            padding: 20px;
+        }
+
+        .container {
+            max-width: 1200px;
+            margin: 0 auto;
+        }
+
+        .header {
+            background: white;
+            border-radius: 8px;
+            padding: 30px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .header h1 {
+            color: #333;
+            font-size: 32px;
+            margin-bottom: 10px;
+        }
+
+        .header p {
+            color: #666;
+            font-size: 16px;
+        }
+
+        .nav-link {
+            display: inline-block;
+            margin-top: 15px;
+            color: #667eea;
+            text-decoration: none;
+            font-weight: 600;
+        }
+
+        .nav-link:hover {
+            text-decoration: underline;
+        }
+
+        .filters {
+            background: white;
+            border-radius: 8px;
+            padding: 25px;
+            margin-bottom: 30px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .filters h3 {
+            color: #333;
+            margin-bottom: 20px;
+            font-size: 18px;
+        }
+
+        .filter-row {
+            display: grid;
+            grid-template-columns: repeat(auto-fit, minmax(250px, 1fr));
+            gap: 15px;
+            margin-bottom: 15px;
+        }
+
+        .filter-group {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .filter-group label {
+            color: #555;
+            font-weight: 600;
+            margin-bottom: 8px;
+            font-size: 14px;
+        }
+
+        .filter-group select,
+        .filter-group input {
+            padding: 10px 12px;
+            border: 1px solid #ddd;
+            border-radius: 6px;
+            font-size: 14px;
+            font-family: inherit;
+        }
+
+        .filter-group select:focus,
+        .filter-group input:focus {
+            outline: none;
+            border-color: #667eea;
+            box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+        }
+
+        .filter-actions {
+            display: flex;
+            gap: 10px;
+            margin-top: 15px;
+        }
+
+        .btn-search {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+
+        .btn-search:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 5px 20px rgba(102, 126, 234, 0.4);
+        }
+
+        .btn-reset {
+            background: #f0f0f0;
+            color: #666;
+            border: none;
+            padding: 10px 24px;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 14px;
+            font-weight: 600;
+            transition: all 0.2s;
+        }
+
+        .btn-reset:hover {
+            background: #e0e0e0;
+        }
+
+        .proposals-section {
+            margin-bottom: 40px;
+        }
+
+        .section-title {
+            color: white;
+            font-size: 22px;
+            margin-bottom: 20px;
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+
+        .section-title .badge {
+            background: rgba(255, 255, 255, 0.2);
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 14px;
+        }
+
+        .proposals-grid {
+            display: grid;
+            grid-template-columns: repeat(auto-fill, minmax(350px, 1fr));
+            gap: 20px;
+        }
+
+        .proposal-card {
+            background: white;
+            border-radius: 8px;
+            padding: 20px;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+            transition: transform 0.2s, box-shadow 0.2s;
+            display: flex;
+            flex-direction: column;
+        }
+
+        .proposal-card:hover {
+            transform: translateY(-4px);
+            box-shadow: 0 15px 50px rgba(0, 0, 0, 0.3);
+        }
+
+        .proposal-header {
+            margin-bottom: 15px;
+            border-bottom: 2px solid #f0f0f0;
+            padding-bottom: 15px;
+        }
+
+        .proposal-title {
+            color: #333;
+            font-size: 18px;
+            font-weight: 600;
+            margin-bottom: 8px;
+            word-break: break-word;
+        }
+
+        .proposal-id {
+            color: #999;
+            font-size: 12px;
+            font-weight: 600;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+        }
+
+        .best-practice-badge {
+            display: inline-block;
+            background: linear-gradient(135deg, #ffd700 0%, #ffed4e 100%);
+            color: #333;
+            padding: 4px 8px;
+            border-radius: 4px;
+            font-size: 12px;
+            font-weight: 600;
+            margin-bottom: 10px;
+        }
+
+        .proposal-meta {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 12px;
+            margin-bottom: 15px;
+            font-size: 13px;
+        }
+
+        .meta-item {
+            display: flex;
+            flex-direction: column;
+        }
+
+        .meta-label {
+            color: #999;
+            font-weight: 600;
+            text-transform: uppercase;
+            font-size: 11px;
+            letter-spacing: 0.5px;
+            margin-bottom: 4px;
+        }
+
+        .meta-value {
+            color: #333;
+            font-weight: 600;
+            word-break: break-word;
+        }
+
+        .proposal-tags {
+            display: flex;
+            flex-wrap: wrap;
+            gap: 8px;
+            margin-bottom: 15px;
+        }
+
+        .tag {
+            display: inline-block;
+            background: #f0f0f0;
+            color: #666;
+            padding: 4px 10px;
+            border-radius: 12px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+
+        .tag.industry {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+
+        .tag.service {
+            background: #f3e5f5;
+            color: #7b1fa2;
+        }
+
+        .tag.region {
+            background: #e8f5e9;
+            color: #388e3c;
+        }
+
+        .proposal-date {
+            color: #999;
+            font-size: 12px;
+            margin-bottom: 15px;
+            padding-top: 15px;
+            border-top: 1px solid #f0f0f0;
+        }
+
+        .proposal-actions {
+            display: flex;
+            gap: 8px;
+            margin-top: auto;
+        }
+
+        .btn-action {
+            flex: 1;
+            padding: 10px 12px;
+            border: none;
+            border-radius: 6px;
+            cursor: pointer;
+            font-size: 13px;
+            font-weight: 600;
+            transition: all 0.2s;
+            text-align: center;
+            text-decoration: none;
+            display: inline-block;
+        }
+
+        .btn-view {
+            background: #667eea;
+            color: white;
+        }
+
+        .btn-view:hover {
+            background: #5568d3;
+        }
+
+        .btn-template {
+            background: #4caf50;
+            color: white;
+        }
+
+        .btn-template:hover {
+            background: #45a049;
+        }
+
+        .empty-state {
+            background: white;
+            border-radius: 8px;
+            padding: 60px 20px;
+            text-align: center;
+            color: #999;
+            box-shadow: 0 10px 40px rgba(0, 0, 0, 0.2);
+        }
+
+        .empty-state p {
+            font-size: 16px;
+            margin-bottom: 20px;
+        }
+
+        .checkbox-group {
+            display: flex;
+            align-items: center;
+            gap: 8px;
+        }
+
+        .checkbox-group input {
+            width: 18px;
+            height: 18px;
+            cursor: pointer;
+        }
+
+        .checkbox-group label {
+            margin: 0;
+            cursor: pointer;
+            font-weight: 600;
+            color: #555;
+        }
+    </style>
+</head>
+<body>
+    <div class="container">
+        <div class="header">
+            <h1>📚 Knowledge Base</h1>
+            <p>Корпоративная библиотека успешных коммерческих предложений</p>
+            <a href="/proposals" class="nav-link">← Вернуться к предложениям</a>
+        </div>
+
+        <div class="filters">
+            <h3>🔍 Поиск и фильтрация</h3>
+            <form method="get" action="/knowledge-base">
+                <div class="filter-row">
+                    <div class="filter-group">
+                        <label for="industry">Отрасль</label>
+                        <select id="industry" name="industry">
+                            <option value="">Все отрасли</option>
+                            <option th:each="ind : ${industries}"
+                                    th:value="${ind}"
+                                    th:text="${ind.label}"
+                                    th:selected="${ind == selectedIndustry}"></option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="serviceType">Тип услуги</label>
+                        <select id="serviceType" name="serviceType">
+                            <option value="">Все типы услуг</option>
+                            <option th:each="st : ${serviceTypes}"
+                                    th:value="${st}"
+                                    th:text="${st.label}"
+                                    th:selected="${st == selectedServiceType}"></option>
+                        </select>
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="region">Регион</label>
+                        <input type="text" id="region" name="region" placeholder="Введите регион..."
+                               th:value="${selectedRegion}">
+                    </div>
+
+                    <div class="filter-group">
+                        <label for="clientName">Клиент</label>
+                        <input type="text" id="clientName" name="clientName" placeholder="Введите название клиента..."
+                               th:value="${selectedClientName}">
+                    </div>
+                </div>
+
+                <div class="filter-actions">
+                    <button type="submit" class="btn-search">🔍 Поиск</button>
+                    <a href="/knowledge-base" class="btn-reset">Сброс фильтров</a>
+                </div>
+            </form>
+        </div>
+
+        <div class="proposals-section">
+            <div class="section-title">
+                ⭐ Best Practice Предложения
+                <span class="badge" th:text="${#strings.isEmpty(selectedIndustry) && #strings.isEmpty(selectedServiceType) && #strings.isEmpty(selectedRegion) && #strings.isEmpty(selectedClientName) ? proposals.size() : ''}"></span>
+            </div>
+
+            <div th:if="${proposals.isEmpty()}" class="empty-state">
+                <p>Не найдено коммерческих предложений по вашим критериям</p>
+                <a href="/knowledge-base" class="nav-link">Вернуться к полному каталогу</a>
+            </div>
+
+            <div th:if="${!proposals.isEmpty()}" class="proposals-grid">
+                <div th:each="proposal : ${proposals}" class="proposal-card">
+                    <div class="proposal-header">
+                        <div th:if="${proposal.bestPractice}" class="best-practice-badge">⭐ Best Practice</div>
+                        <div class="proposal-title" th:text="${proposal.clientName ?: 'Предложение #' + proposal.id}"></div>
+                        <div class="proposal-id" th:text="'ID: ' + ${proposal.id}"></div>
+                    </div>
+
+                    <div class="proposal-meta">
+                        <div class="meta-item" th:if="${proposal.industry}">
+                            <div class="meta-label">Отрасль</div>
+                            <div class="meta-value" th:text="${proposal.industry.label}"></div>
+                        </div>
+                        <div class="meta-item" th:if="${proposal.serviceType}">
+                            <div class="meta-label">Услуга</div>
+                            <div class="meta-value" th:text="${proposal.serviceType.label}"></div>
+                        </div>
+                        <div class="meta-item" th:if="${proposal.region}">
+                            <div class="meta-label">Регион</div>
+                            <div class="meta-value" th:text="${proposal.region}"></div>
+                        </div>
+                        <div class="meta-item">
+                            <div class="meta-label">Статус</div>
+                            <div class="meta-value" th:text="${proposal.status.label}"></div>
+                        </div>
+                    </div>
+
+                    <div class="proposal-tags">
+                        <span class="tag industry" th:if="${proposal.industry}" th:text="${proposal.industry.label}"></span>
+                        <span class="tag service" th:if="${proposal.serviceType}" th:text="${proposal.serviceType.label}"></span>
+                        <span class="tag region" th:if="${proposal.region}" th:text="${proposal.region}"></span>
+                    </div>
+
+                    <div class="proposal-date">
+                        Создано: <span th:text="${#temporals.format(proposal.createdAt, 'dd.MM.yyyy HH:mm')}"></span>
+                    </div>
+
+                    <div class="proposal-actions">
+                        <a th:href="@{/knowledge-base/proposal/{id}(id=${proposal.id})}" class="btn-action btn-view">📖 Просмотр</a>
+                        <form th:action="@{/knowledge-base/proposal/{id}/copy-as-template(id=${proposal.id})}" method="POST" style="flex: 1;">
+                            <button type="submit" class="btn-action btn-template" style="width: 100%;">📋 Использовать как шаблон</button>
+                        </form>
+                    </div>
+                </div>
+            </div>
+        </div>
+    </div>
+</body>
+</html>

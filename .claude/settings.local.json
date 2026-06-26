@@ -1,0 +1,7 @@
+{
+  "permissions": {
+    "allow": [
+      "PowerShell(java -jar target/proposal-app-1.0.0.jar)"
+    ]
+  }
+}

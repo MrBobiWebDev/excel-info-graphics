@@ -1,0 +1,1483 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Коммерческое предложение</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+    <style>
+        body {
+            background: #f5f5f5;
+            padding: 0;
+            font-family: 'Gilroy', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+            margin: 0;
+        }
+
+        * {
+            font-family: 'Gilroy', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+        }
+
+        .editor-container {
+            display: flex;
+            min-height: 100vh;
+        }
+
+        /* Sidebar */
+        .editor-sidebar {
+            width: 280px;
+            background: white;
+            border-right: 1px solid #e0e0e0;
+            display: flex;
+            flex-direction: column;
+            box-shadow: 0 2px 8px rgba(0, 0, 0, 0.1);
+        }
+
+        .sidebar-header {
+            padding: 20px;
+            border-bottom: 2px solid #2196F3;
+        }
+
+        .sidebar-header h3 {
+            margin: 0 0 15px 0;
+            font-size: 16px;
+            color: #333;
+            font-weight: 600;
+        }
+
+        .sidebar-header p {
+            margin: 0;
+            font-size: 12px;
+            color: #999;
+            line-height: 1.4;
+        }
+
+        .sidebar-back {
+            padding: 0 20px 20px 20px;
+        }
+
+        .sidebar-back a {
+            display: inline-block;
+            padding: 8px 12px;
+            background: #667eea;
+            color: white;
+            text-decoration: none;
+            border-radius: 4px;
+            font-weight: 600;
+            font-size: 13px;
+            transition: all 0.2s;
+            width: 100%;
+            text-align: center;
+        }
+
+        .sidebar-back a:hover {
+            background: #5568d3;
+        }
+
+        .sidebar-title {
+            padding: 15px 20px;
+            font-size: 13px;
+            font-weight: 600;
+            color: #666;
+            text-transform: uppercase;
+            letter-spacing: 0.5px;
+            border-bottom: 1px solid #e0e0e0;
+        }
+
+        .sidebar-templates {
+            flex: 1;
+            overflow-y: auto;
+            padding: 10px 0;
+        }
+
+        .template-item {
+            padding: 12px 15px;
+            border-left: 3px solid transparent;
+            cursor: pointer;
+            transition: all 0.2s;
+            border-bottom: 1px solid #f0f0f0;
+        }
+
+        .template-item:hover {
+            background-color: #f9f9f9;
+            border-left-color: #4caf50;
+        }
+
+        .template-name {
+            font-weight: 600;
+            font-size: 13px;
+            color: #333;
+            margin-bottom: 4px;
+        }
+
+        .template-description {
+            font-size: 11px;
+            color: #999;
+            line-height: 1.3;
+        }
+
+        .template-btn {
+            margin-top: 8px;
+            display: inline-block;
+            padding: 6px 12px;
+            background: #4caf50;
+            color: white;
+            border: none;
+            border-radius: 4px;
+            cursor: pointer;
+            font-weight: 600;
+            font-size: 11px;
+            transition: all 0.2s;
+            width: 100%;
+        }
+
+        .template-btn:hover {
+            background: #45a049;
+        }
+
+        /* Main content */
+        .editor-main {
+            flex: 1;
+            display: flex;
+            flex-direction: column;
+            background: linear-gradient(to right, #f8f8f8 0%, white 50px, white calc(100% - 50px), #f8f8f8 100%);
+            overflow-y: auto;
+            overflow-x: hidden;
+        }
+
+        .sheets-container {
+            display: flex;
+            flex-direction: column;
+            gap: 30px;
+            padding: 30px 50px;
+        }
+
+        .document-sheet {
+            flex: 1;
+            max-width: 800px;
+            margin: 30px auto;
+            background: white;
+            box-shadow: 0 4px 12px rgba(0, 0, 0, 0.25);
+            min-height: 1100px;
+            padding-left: 2.75cm;
+            padding-right: 2.25cm;
+            padding-bottom: 40px;
+            overflow-y: auto;
+            position: relative;
+        }
+
+        .sheet-header {
+            display: grid;
+            grid-template-columns: 1fr auto auto 1fr;
+            align-items: center;
+            padding: 25px 40px 20px 40px;
+            margin-left: -160px;
+            gap: 20px;
+        }
+
+        .header-logo-section {
+            grid-column: 2;
+            display: flex;
+            align-items: center;
+        }
+
+        .logo {
+            height: 65px;
+            width: auto;
+            object-fit: contain;
+            display: block;
+        }
+
+        .header-info {
+            grid-column: 3;
+            text-align: left;
+        }
+
+        .company-address {
+            font-size: 10pt;
+            color: #999;
+            margin-bottom: 2px;
+            line-height: 1.3;
+        }
+
+        .company-contact-line {
+            font-size: 10pt;
+            color: #999;
+            margin-bottom: 2px;
+            line-height: 1.3;
+        }
+
+        .company-contact-line a {
+            color: #2196F3;
+            text-decoration: none;
+        }
+
+        .company-contact-line a:hover {
+            text-decoration: underline;
+        }
+
+        .sheet-divider {
+            height: 2px;
+            background-color: rgb(46, 117, 182);
+            margin: 0;
+        }
+
+        .sheet-content {
+            padding: 10px;
+            margin-top: 30px;
+            padding-left: 10px;
+            border-left: 2px solid rgb(46, 117, 182);
+            min-height: 400px;
+            padding-top: 20px;
+            outline: none;
+            flex: 1;
+            overflow-y: auto;
+            max-height: 900px;
+        }
+
+        .sheet-content:focus {
+            background-color: rgba(33, 150, 243, 0.02);
+            caret-color: #2196F3;
+            caret-width: 2px;
+        }
+
+        .meta-line {
+            color: #d32f2f;
+            font-size: 11.5pt;
+            line-height: 1.0;
+            outline: none;
+            padding: 1px 2px;
+            border-radius: 2px;
+            cursor: text;
+            min-height: 1.0em;
+            margin-bottom: 2px;
+        }
+
+        .meta-line:focus {
+            background-color: rgba(211, 47, 47, 0.05);
+            caret-color: #d32f2f;
+            caret-width: 2px;
+        }
+
+        /* Dynamic Section Styles */
+        .dynamic-sections {
+            padding: 10px;
+            margin-top: 30px;
+            border-left: 2px solid rgb(46, 117, 182);
+        }
+
+        .dynamic-section {
+            margin-bottom: 20px;
+            padding: 15px;
+            background: #f9f9f9;
+            border-radius: 6px;
+            border-left: 4px solid #2196F3;
+        }
+
+        .dynamic-section-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            margin-bottom: 10px;
+            cursor: pointer;
+            user-select: none;
+        }
+
+        .dynamic-section-title {
+            font-size: 14px;
+            font-weight: 600;
+            color: #333;
+            flex: 1;
+        }
+
+        .section-number {
+            font-size: 12px;
+            color: #999;
+            margin-right: 10px;
+        }
+
+        .section-controls {
+            display: flex;
+            gap: 8px;
+        }
+
+        .btn-collapse {
+            padding: 4px 8px;
+            background: transparent;
+            border: 1px solid #ddd;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #666;
+            transition: all 0.2s;
+        }
+
+        .btn-collapse:hover {
+            border-color: #2196F3;
+            color: #2196F3;
+            background: #f0f0f0;
+        }
+
+        .btn-delete {
+            padding: 4px 8px;
+            background: transparent;
+            border: 1px solid #d32f2f;
+            border-radius: 4px;
+            cursor: pointer;
+            font-size: 13px;
+            color: #d32f2f;
+            transition: all 0.2s;
+        }
+
+        .btn-delete:hover {
+            background: #ffebee;
+        }
+
+        .dynamic-section-content {
+            display: none;
+        }
+
+        .dynamic-section-content.active {
+            display: block;
+        }
+
+        .section-input {
+            width: 100%;
+            min-height: 80px;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-size: 12pt;
+            line-height: 1.6;
+            color: #333;
+            transition: all 0.2s ease;
+            resize: vertical;
+        }
+
+        .section-input:focus {
+            outline: none;
+            background-color: rgba(33, 150, 243, 0.02);
+            border-color: #2196F3;
+        }
+
+        /* Contenteditable section editor */
+        .section-editor {
+            width: 100%;
+            min-height: 120px;
+            padding: 12px;
+            border: 1px solid #e0e0e0;
+            border-radius: 4px;
+            font-family: inherit;
+            font-size: 12pt;
+            line-height: 1.6;
+            color: #333;
+            background-color: #fff;
+            transition: all 0.2s ease;
+            white-space: pre-wrap;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            outline: none;
+        }
+
+        .section-editor:focus {
+            background-color: rgba(33, 150, 243, 0.02);
+            border-color: #2196F3;
+            outline: none;
+        }
+
+        .section-editor .placeholder {
+            color: #d32f2f;
+            font-weight: 600;
+            background-color: rgba(211, 47, 47, 0.08);
+        }
+
+        /* Template placeholder styles */
+        .template-placeholder {
+            color: #d32f2f;
+            background-color: rgba(211, 47, 47, 0.05);
+            font-weight: 600;
+        }
+
+        .empty-sections-message {
+            text-align: center;
+            padding: 40px 20px;
+            color: #999;
+            font-size: 14px;
+        }
+
+        /* Page overflow warning */
+        .page-overflow-warning {
+            position: fixed;
+            top: 70px;
+            left: 50%;
+            transform: translateX(-50%);
+            background: #fff3cd;
+            border: 2px solid #ffc107;
+            border-radius: 4px;
+            padding: 12px 20px;
+            color: #856404;
+            font-size: 13px;
+            font-weight: 600;
+            z-index: 100;
+            display: none;
+            box-shadow: 0 2px 8px rgba(0,0,0,0.1);
+            max-width: 500px;
+            animation: slideDown 0.3s ease;
+        }
+
+        .page-overflow-warning.show {
+            display: block;
+        }
+
+        @keyframes slideDown {
+            from {
+                opacity: 0;
+                transform: translateX(-50%) translateY(-10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateX(-50%) translateY(0);
+            }
+        }
+
+        /* New page badge */
+        .page-badge {
+            position: absolute;
+            top: 10px;
+            right: 20px;
+            background: #2196F3;
+            color: white;
+            padding: 4px 12px;
+            border-radius: 12px;
+            font-size: 11px;
+            font-weight: 600;
+            z-index: 10;
+        }
+
+        /* Top Toolbar */
+        .editor-toolbar {
+            flex-shrink: 0;
+            background: white;
+            border-bottom: 1px solid #e0e0e0;
+            padding: 12px 30px;
+            box-shadow: 0 1px 3px rgba(0,0,0,0.08);
+            min-height: 50px;
+            width: 100%;
+            display: flex;
+            align-items: center;
+        }
+
+        .toolbar-buttons {
+            display: flex;
+            gap: 4px;
+        }
+
+        .toolbar-btn {
+            background: white;
+            border: 1px solid #d0d0d0;
+            border-radius: 4px;
+            padding: 6px 10px;
+            cursor: pointer;
+            color: #333;
+            transition: all 0.2s ease;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+        }
+
+        .toolbar-btn:hover {
+            background: #f5f5f5;
+            border-color: #999;
+        }
+
+        .toolbar-btn:active {
+            background: #e8e8e8;
+        }
+
+        .toolbar-divider-vertical {
+            width: 1px;
+            height: 24px;
+            background: #ddd;
+            margin: 0 8px;
+        }
+
+        .bold-btn, .italic-btn, .underline-btn {
+            font-size: 12px;
+            font-weight: 600;
+            letter-spacing: -0.5px;
+        }
+
+        .italic-btn {
+            font-style: italic;
+        }
+
+        .underline-btn {
+            text-decoration: underline;
+        }
+
+        /* Responsive */
+        @media (max-width: 1024px) {
+            .editor-sidebar {
+                width: 250px;
+            }
+        }
+
+        @media (max-width: 768px) {
+            .editor-container {
+                flex-direction: column;
+            }
+
+            .editor-sidebar {
+                width: 100%;
+                border-right: none;
+                border-bottom: 1px solid #e0e0e0;
+            }
+
+            .editor-main {
+                padding: 20px;
+                max-height: none;
+            }
+
+            .document-sheet {
+                max-width: 100%;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="editor-container">
+        <!-- Left Sidebar with Section Templates -->
+        <div class="editor-sidebar">
+            <div class="sidebar-header">
+                <h3>📋 Конструктор</h3>
+                <p>Добавляйте разделы в документ, нажимая кнопки слева</p>
+            </div>
+
+            <div class="sidebar-back">
+                <a th:href="@{/proposals}">← Вернуться к списку</a>
+                <form th:action="@{/proposal/{id}/keep-only-required(id=${proposal.id})}" method="POST" style="margin-top: 10px;">
+                    <button type="submit" style="width: 100%; padding: 10px 20px; background: #ff6b6b; color: white; border: none; border-radius: 6px; font-weight: 600; cursor: pointer;">🗑️ Оставить только основные разделы</button>
+                </form>
+            </div>
+
+            <div class="sidebar-title">Доступные разделы</div>
+
+            <div class="sidebar-templates" id="sectionTemplatesList">
+                <!-- Filled by JavaScript -->
+            </div>
+        </div>
+
+        <!-- Main Content -->
+        <div class="editor-main">
+            <!-- Top Toolbar (above document) -->
+            <div class="editor-toolbar">
+                <div class="toolbar-buttons">
+                    <button class="toolbar-btn" id="add-page-btn" title="Добавить новую страницу" onclick="addNewPageManual()">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <rect x="2" y="2" width="12" height="12" rx="1" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="8" y1="5" x2="8" y2="11" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="5" y1="8" x2="11" y2="8" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                        Добавить страницу
+                    </button>
+
+                    <div class="toolbar-divider-vertical"></div>
+
+                    <button class="toolbar-btn align-left" title="Выравнивание по левому краю" onclick="setTextAlign('left')">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <line x1="2" y1="3" x2="14" y2="3" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="7" x2="10" y2="7" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="15" x2="10" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+                    <button class="toolbar-btn align-center" title="Выравнивание по центру" onclick="setTextAlign('center')">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <line x1="1" y1="3" x2="15" y2="3" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="3" y1="7" x2="13" y2="7" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="1" y1="11" x2="15" y2="11" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="3" y1="15" x2="13" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+                    <button class="toolbar-btn align-right" title="Выравнивание по правому краю" onclick="setTextAlign('right')">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <line x1="2" y1="3" x2="14" y2="3" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="6" y1="7" x2="14" y2="7" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="6" y1="15" x2="14" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+                    <button class="toolbar-btn align-justify" title="Выравнивание по ширине" onclick="setTextAlign('justify')">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <line x1="2" y1="3" x2="14" y2="3" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="7" x2="14" y2="7" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="11" x2="14" y2="11" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="15" x2="14" y2="15" stroke="currentColor" stroke-width="1.5"/>
+                        </svg>
+                    </button>
+
+                    <div class="toolbar-divider-vertical"></div>
+
+                    <button class="toolbar-btn bold-btn" title="Жирный (Ctrl+B)" onclick="toggleBold()">
+                        <strong>Ж</strong>
+                    </button>
+                    <button class="toolbar-btn italic-btn" title="Курсив (Ctrl+I)" onclick="toggleItalic()">
+                        <em>К</em>
+                    </button>
+                    <button class="toolbar-btn underline-btn" title="Подчеркивание (Ctrl+U)" onclick="toggleUnderline()">
+                        <u>Ч</u>
+                    </button>
+
+                    <div class="toolbar-divider-vertical"></div>
+
+                    <button class="toolbar-btn bullet-list" title="Маркированный список" onclick="toggleBulletList()">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <circle cx="3" cy="4" r="1.5" fill="currentColor"/>
+                            <line x1="6" y1="3.5" x2="14" y2="3.5" stroke="currentColor" stroke-width="1"/>
+                            <circle cx="3" cy="8" r="1.5" fill="currentColor"/>
+                            <line x1="6" y1="7.5" x2="14" y2="7.5" stroke="currentColor" stroke-width="1"/>
+                            <circle cx="3" cy="12" r="1.5" fill="currentColor"/>
+                            <line x1="6" y1="11.5" x2="14" y2="11.5" stroke="currentColor" stroke-width="1"/>
+                        </svg>
+                    </button>
+                    <button class="toolbar-btn number-list" title="Нумерованный список" onclick="toggleNumberList()">
+                        <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
+                            <!-- Line 1 -->
+                            <line x1="2" y1="2" x2="3" y2="2" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="3" x2="3" y2="3" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="5" y1="2.5" x2="14" y2="2.5" stroke="currentColor" stroke-width="1"/>
+                            <!-- Line 2 -->
+                            <line x1="2" y1="6" x2="3" y2="6" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="7" x2="3" y2="7" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="5" y1="6.5" x2="14" y2="6.5" stroke="currentColor" stroke-width="1"/>
+                            <!-- Line 3 -->
+                            <line x1="2" y1="10" x2="3" y2="10" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="2" y1="11" x2="3" y2="11" stroke="currentColor" stroke-width="1.5"/>
+                            <line x1="5" y1="10.5" x2="14" y2="10.5" stroke="currentColor" stroke-width="1"/>
+                        </svg>
+                    </button>
+                </div>
+            </div>
+
+            <!-- Document Sheets Container -->
+            <div class="sheets-container">
+            <!-- Document Sheet (A4) -->
+            <div class="document-sheet">
+                <div class="page-badge">Страница 1</div>
+                <!-- Header -->
+                <div class="sheet-header">
+                    <div class="header-logo-section">
+                        <img id="logo-image" src="/images/logo.jpg" alt="Логотип" class="logo">
+                    </div>
+                    <div class="header-info">
+                        <div class="company-address">115114, г. Москва, ул. Летниковская, д. 2, стр.1</div>
+                        <div class="company-contact-line">
+                            <span>e-mail: </span>
+                            <a href="mailto:info@s-q-n.ru">info@s-q-n.ru</a>
+                        </div>
+                        <div class="company-contact-line">
+                            <span>сайт: </span>
+                            <a href="https://www.s-q-n.ru">https://www.s-q-n.ru</a>
+                        </div>
+                    </div>
+                </div>
+                <div class="sheet-divider"></div>
+
+                <!-- Content -->
+                <div class="sheet-content" contenteditable="true" onblur="saveSheetContent()">
+                    <!-- Meta info - always shown -->
+                    <div style="display: flex; justify-content: space-between; margin-bottom: 30px; align-items: flex-start;">
+                        <div style="flex: 1;">
+                            <div class="meta-line"
+                                 th:text="${proposal.dateInfo ?: 'день месяц год'}"
+                                 contenteditable="true"
+                                 onblur="saveDateInfo(this)"></div>
+                            <div class="meta-line"
+                                 th:text="${proposal.personInfo ?: 'должность, компания'}"
+                                 contenteditable="true"
+                                 onblur="savePersonInfo(this)"></div>
+                        </div>
+                        <div style="text-align: right;">
+                            <span style="color: #333;">Вниманию:</span>
+                            <span style="color: #d32f2f; cursor: text; outline: none;"
+                                  th:text="${proposal.attentionName ?: 'ФИО,'}"
+                                  contenteditable="true"
+                                  onblur="saveAttentionName(this)"></span>
+                        </div>
+                    </div>
+
+                    <!-- Salutation - always shown -->
+                    <div style="margin-bottom: 20px; margin-top: 15px;">
+                        <span style="color: #000000;">Уважаем</span><span class="meta-line" style="color: #d32f2f; margin-bottom: 0;"
+                              th:text="${proposal.salutation ?: 'ый/ая ХХХХХХХ,'}"
+                              contenteditable="true"
+                              onblur="saveSalutation(this)"></span>
+                    </div>
+
+                    <!-- Saved content -->
+                    <span th:if="${proposal.sheetContent}" th:utext="${proposal.sheetContent}"></span>
+                </div>
+            </div>
+            </div>
+        </div>
+    </div>
+
+    <script th:inline="javascript">
+        const proposalId = /*[[${proposal.id}]]*/ 0;
+        let sectionTemplates = [];
+
+        // Шаблоны разделов
+        const TEMPLATES = {
+            'Вводная часть': 'В этом письме мы кратко суммируем то, о чем мы договорились на наших встречах, изложим понимание предстоящего процесса и сформулируем содержательное и ценовое предложение.\n\n\nИз предварительного обсуждения ясно, что компании необходимо нанять РОЛЬ. Краткая цель роли.',
+            'Понимание задачи': 'На основе наших встреч мы понимаем следующее:\n\n• <u>КЛЮЧЕВОЙ РЕЗУЛЬТАТ 1</u> - основная задача позиции • <u>КЛЮЧЕВОЙ РЕЗУЛЬТАТ 2</u> - вторичная задача • <u>КЛЮЧЕВОЙ РЕЗУЛЬТАТ 3</u> - компетенция или навык\n\nКомпания ищет кандидата с опытом в <u>ОБЛАСТЬ ОПЫТА</u> и готовностью <u>ГОТОВНОСТЬ К...</u>.\n\nНаш подход к поиску включает следующие этапы:\n\n1. <u>ЭТАП 1</u> — поиск в собственной базе кандидатов и сети контактов 2. <u>ЭТАП 2</u> — прямой поиск в <u>СЕГМЕНТ РЫНКА</u> 3. <u>ЭТАП 3</u> — проведение предварительных интервью и оценка 4. <u>ЭТАП 4</u> — представление отобранных кандидатов\n\nВся работа проводится с соблюдением конфиденциальности.',
+            'Методология поиска': 'Мы предлагаем решить задачу по поиску в несколько этапов:\n\n1. <u>Этап исследования рынка</u> <span style="color: #d32f2f;">(этап лонг-листа или длинного списка)</span>. На этом этапе мы подготовим детальное описание позиции. В описании мы опишем зоны ответственности, ожидания от нового руководителя, его/ее ключевые компетенции и желательный опыт. После согласования с Вами описания позиции мы составим список потенциальных кандидатов (с описанием их опыта / карьерного пути). Мы планируем, что список будет включать не менее <span style="color: #d32f2f;">ХХ (кол-во)</span> профилей. После совместного обсуждения данного списка мы вместе примем решение о выборе наиболее предпочтительных кандидатов для приглашения на интервью. Мы рассчитываем, что этот этап займет <span style="color: #d32f2f;">Х-Х недель/и</span>.\n\n2. <u>Этап интервью</u> <span style="color: #d32f2f;">(этап шорт-листа или короткого списка)</span>. На этом этапе мы будем встречаться с кандидатами и проводить их оценку по утвержденным критериям. Отобранные кандидаты войдут в наш итоговый список (шорт-лист). Именно кандидаты из этого списка будут предложены для интервью с Вами. Мы рассчитываем, что в короткий список войдут не менее <span style="color: #d32f2f;">Х-Х кандидатов</span>. Ожидаемая продолжительность этапа – <span style="color: #d32f2f;">Х-Х недель/и</span>.\n\n3. <u>Выбор финалистов, проведение тестирования по Хогану, сбор рекомендаций, финальные интервью, согласование предложения, выход</u>.\n\nКоманда SQN предоставляет гарантию 1 год с момента выхода кандидата на работу: мы бесплатно заменим 1 раз нашего кандидата, если трудовые отношения с ним или с ней будут прекращены по любой причине и по инициативе любой из сторон. Исключение - реструктуризация компании и/или изменение должности.',
+            'Процесс в 3 этапа': 'Мы предлагаем решить задачу по поиску в несколько этапов:\n\n1. <u>Этап исследования рынка</u> <span style="color: #d32f2f;">(этап лонг-листа или длинного списка)</span>. На этом этапе мы подготовим детальное описание позиции. В описании мы опишем зоны ответственности, ожидания от нового руководителя, его/ее ключевые компетенции и желательный опыт. После согласования с Вами описания позиции мы составим список потенциальных кандидатов (с описанием их опыта / карьерного пути). Мы планируем, что список будет включать не менее <span style="color: #d32f2f;">ХХ (кол-во)</span> профилей. После совместного обсуждения данного списка мы вместе примем решение о выборе наиболее предпочтительных кандидатов для приглашения на интервью. Мы рассчитываем, что этот этап займет <span style="color: #d32f2f;">Х-Х недель/и</span>.\n\n2. <u>Этап интервью</u> <span style="color: #d32f2f;">(этап шорт-листа или короткого списка)</span>. На этом этапе мы будем встречаться с кандидатами и проводить их оценку по утвержденным критериям. Отобранные кандидаты войдут в наш итоговый список (шорт-лист). Именно кандидаты из этого списка будут предложены для интервью с Вами. Мы рассчитываем, что в короткий список войдут не менее <span style="color: #d32f2f;">Х-Х кандидатов</span>. Ожидаемая продолжительность этапа – <span style="color: #d32f2f;">Х-Х недель/и</span>.\n\n3. <u>Выбор финалистов, проведение тестирования по Хогану, сбор рекомендаций, финальные интервью, согласование предложения, выход</u>.\n\nКоманда SQN предоставляет гарантию 1 год с момента выхода кандидата на работу: мы бесплатно заменим 1 раз нашего кандидата, если трудовые отношения с ним или с ней будут прекращены по любой причине и по инициативе любой из сторон. Исключение - реструктуризация компании и/или изменение должности.'
+        };
+
+        function saveDateInfo(element) {
+            const value = element.textContent;
+            fetch(`/proposal/${proposalId}/update-field`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `fieldName=dateInfo&value=${encodeURIComponent(value)}`
+            }).catch(err => console.error('Error', err));
+        }
+
+        function savePersonInfo(element) {
+            const value = element.textContent;
+            fetch(`/proposal/${proposalId}/update-field`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `fieldName=personInfo&value=${encodeURIComponent(value)}`
+            }).catch(err => console.error('Error', err));
+        }
+
+        function saveAttentionName(element) {
+            const value = element.textContent;
+            fetch(`/proposal/${proposalId}/update-field`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `fieldName=attentionName&value=${encodeURIComponent(value)}`
+            }).catch(err => console.error('Error', err));
+        }
+
+        function saveSalutation(element) {
+            const value = element.textContent;
+            fetch(`/proposal/${proposalId}/update-field`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `fieldName=salutation&value=${encodeURIComponent(value)}`
+            }).catch(err => console.error('Error', err));
+        }
+
+        function saveSectionContent(sectionNumber) {
+            const element = document.querySelector(`textarea[data-section="${sectionNumber}"]`);
+            if (!element) return;
+            const content = element.value;
+            fetch(`/proposal/${proposalId}/update-section`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `sectionId=${sectionNumber}&content=${encodeURIComponent(content)}`
+            }).catch(err => console.error('Error', err));
+        }
+
+        function saveSectionEditor(sectionNumber) {
+            const element = document.querySelector(`[data-section-number="${sectionNumber}"]`);
+            if (!element) return;
+
+            // Получаем текст
+            let text = element.innerText || element.textContent;
+
+            // Преобразуем текст в HTML с красным выделением для части замены
+            const placeholders = [
+                'РОЛЬ. Краткая цель роли.',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 1',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 2',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 3',
+                'ОБЛАСТЬ ОПЫТА',
+                'ГОТОВНОСТЬ К...'
+            ];
+
+            let htmlContent = text;
+            placeholders.forEach(placeholder => {
+                const regex = new RegExp(`(${placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g');
+                htmlContent = htmlContent.replace(regex, '<span class="placeholder">$1</span>');
+            });
+
+            fetch(`/proposal/${proposalId}/update-section`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `sectionId=${sectionNumber}&content=${encodeURIComponent(htmlContent)}`
+            }).catch(err => console.error('Error', err));
+        }
+
+        function highlightPlaceholders(element) {
+            if (!element) return;
+
+            // Список текстов для выделения красным
+            const placeholders = [
+                'РОЛЬ. Краткая цель роли.',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 1',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 2',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 3',
+                'ОБЛАСТЬ ОПЫТА',
+                'ГОТОВНОСТЬ К...',
+                'ЭТАП 1',
+                'ЭТАП 2',
+                'ЭТАП 3',
+                'ЭТАП 4',
+                'ГАРАНТИЯ 1',
+                'ГАРАНТИЯ 2',
+                'ГАРАНТИЯ 3',
+                'УСЛОВИЕ',
+                'СРОКИ В НЕДЕЛЯХ',
+                'ПЕРИОД',
+                'ПРОЦЕНТ',
+                'МИНИМУМ',
+                'УСЛОВИЕ ОПЛАТЫ',
+                'СУММА',
+                'ХХ (кол-во)',
+                'Х-Х недель/и',
+                'Х-Х кандидатов'
+            ];
+
+            let html = element.innerHTML;
+
+            placeholders.forEach(placeholder => {
+                const regex = new RegExp(`(${placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g');
+                html = html.replace(regex, '<span class="placeholder">$1</span>');
+            });
+
+            element.innerHTML = html;
+        }
+
+        // Fallback данные если API не работает
+        const defaultTemplates = [
+            {
+                id: 'INTRODUCTION',
+                name: 'Вводная часть',
+                description: 'Введение в предложение и краткое описание услуг'
+            },
+            {
+                id: 'TASK_UNDERSTANDING',
+                name: 'Понимание задачи',
+                description: 'Анализ требований и задач клиента'
+            },
+            {
+                id: 'METHODOLOGY',
+                name: 'Методология поиска',
+                description: 'Описание методов и подходов выполнения работ'
+            },
+            {
+                id: 'PROCESS_3_STAGES',
+                name: 'Процесс в 3 этапа',
+                description: 'Этапы поиска кандидата и гарантии'
+            }
+        ];
+
+        // Load section templates
+        async function loadSectionTemplates() {
+            try {
+                console.log('Загружаю шаблоны...');
+                const response = await fetch('/proposal/section-templates');
+                if (!response.ok) {
+                    throw new Error(`HTTP error! status: ${response.status}`);
+                }
+                const data = await response.json();
+                if (data && data.length > 0) {
+                    sectionTemplates = data;
+                } else {
+                    sectionTemplates = defaultTemplates;
+                }
+                console.log('Шаблоны загружены:', sectionTemplates);
+            } catch (err) {
+                console.error('Error loading templates:', err);
+                sectionTemplates = defaultTemplates;
+                console.log('Используются fallback шаблоны:', sectionTemplates);
+            }
+            renderSectionTemplates();
+        }
+
+        function renderSectionTemplates() {
+            const container = document.getElementById('sectionTemplatesList');
+            if (!container) {
+                console.error('Container не найден');
+                return;
+            }
+
+            console.log('sectionTemplates:', sectionTemplates);
+
+            // Показываем все доступные разделы
+            const filteredTemplates = sectionTemplates;
+            console.log('filteredTemplates:', filteredTemplates);
+
+            if (filteredTemplates.length === 0) {
+                container.innerHTML = '<div style="padding: 15px; color: #999;">Нет доступных разделов</div>';
+                return;
+            }
+
+            container.innerHTML = filteredTemplates.map(template => `
+                <div class="template-item">
+                    <div class="template-name">${template.name}</div>
+                    <div class="template-description">${template.description}</div>
+                    <button class="template-btn" data-name="${template.name}" data-description="${template.description}">
+                        + Добавить
+                    </button>
+                </div>
+            `).join('');
+
+            // Добавляем обработчики событий
+            container.querySelectorAll('.template-btn').forEach(btn => {
+                btn.addEventListener('click', function() {
+                    const name = this.getAttribute('data-name');
+                    const description = this.getAttribute('data-description');
+                    console.log('Button clicked! name:', name, 'description:', description);
+                    addSectionFromTemplate(name, description);
+                });
+            });
+        }
+
+        function escapeQuotes(str) {
+            return str.replace(/'/g, "\\'").replace(/"/g, '&quot;').replace(/\n/g, '\\n');
+        }
+
+        function addSectionFromTemplate(name, description, template) {
+            const templateContent = TEMPLATES[name] || template || '';
+            const sheetContent = document.querySelector('.sheet-content');
+
+            if (!sheetContent) return;
+
+            // Удаляем ВСЕ пустые элементы и текстовые узлы в конце контента
+            while (sheetContent.lastChild) {
+                const lastChild = sheetContent.lastChild;
+                const isEmpty = lastChild.nodeType === 3
+                    ? lastChild.textContent.trim() === ''
+                    : (lastChild.textContent || '').trim() === '';
+
+                if (isEmpty) {
+                    sheetContent.removeChild(lastChild);
+                } else {
+                    break;
+                }
+            }
+
+            // Преобразуем текст в HTML с красным выделением плейсхолдеров
+            let htmlContent = templateContent;
+            const placeholders = [
+                'РОЛЬ. Краткая цель роли.',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 1',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 2',
+                'КЛЮЧЕВОЙ РЕЗУЛЬТАТ 3',
+                'ОБЛАСТЬ ОПЫТА',
+                'ГОТОВНОСТЬ К...',
+                'ЭТАП 1',
+                'ЭТАП 2',
+                'ЭТАП 3',
+                'ЭТАП 4',
+                'СЕГМЕНТ РЫНКА'
+            ];
+
+            placeholders.forEach(placeholder => {
+                const regex = new RegExp(`(${placeholder.replace(/[.*+?^${}()|[\]\\]/g, '\\$&')})`, 'g');
+                htmlContent = htmlContent.replace(regex, '<span style="color: #d32f2f;">$1</span>');
+            });
+
+            // Разделяем по двойным переносам строк и фильтруем пустые
+            const paragraphs = htmlContent.split('\n\n').filter(p => p.trim().length > 0);
+
+            paragraphs.forEach((para) => {
+                const p = document.createElement('p');
+                p.innerHTML = para;
+                p.style.marginBottom = '20px';
+                p.style.marginTop = '0';
+                p.style.lineHeight = '1.6';
+                sheetContent.appendChild(p);
+            });
+
+            // Проверяем и переносим контент на новые страницы если нужно
+            setTimeout(() => {
+                autoCreatePagesIfNeeded();
+                saveSheetContent();
+            }, 100);
+        }
+
+        function saveSectionContent(sectionNumber, content) {
+            fetch(`/proposal/${proposalId}/update-section`, {
+                method: 'POST',
+                headers: {
+                    'Content-Type': 'application/x-www-form-urlencoded',
+                },
+                body: `sectionId=${sectionNumber}&content=${encodeURIComponent(content)}`
+            }).catch(err => console.error('Error saving template:', err));
+        }
+
+        function deleteSection(sectionNumber) {
+            if (confirm('Вы уверены, что хотите удалить этот раздел?')) {
+                fetch(`/proposal/${proposalId}/remove-section`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `sectionNumber=${sectionNumber}`
+                }).then(() => {
+                    location.reload();
+                }).catch(err => console.error('Error:', err));
+            }
+        }
+
+        function toggleSection(sectionNumber) {
+            const content = document.querySelector(`[data-section-content="${sectionNumber}"]`);
+            if (content) {
+                content.classList.toggle('active');
+            }
+        }
+
+        function highlightTemplatePlaceholders() {
+            const editors = document.querySelectorAll('.section-editor');
+            editors.forEach(editor => {
+                // Инициализируем содержание с выделением
+                const content = editor.innerHTML;
+                if (content && !content.includes('<span class="placeholder">')) {
+                    highlightPlaceholders(editor);
+                }
+            });
+        }
+
+        // Text alignment function
+        function setTextAlign(align) {
+            const sheetContent = document.querySelector('.sheet-content');
+            if (sheetContent) {
+                sheetContent.style.textAlign = align;
+            }
+        }
+
+        // Bold function
+        function toggleBold() {
+            const sheetContent = document.querySelector('.sheet-content');
+            if (sheetContent) {
+                if (sheetContent.style.fontWeight === 'bold') {
+                    sheetContent.style.fontWeight = 'normal';
+                } else {
+                    sheetContent.style.fontWeight = 'bold';
+                }
+            }
+        }
+
+        // Italic function
+        function toggleItalic() {
+            const sheetContent = document.querySelector('.sheet-content');
+            if (sheetContent) {
+                if (sheetContent.style.fontStyle === 'italic') {
+                    sheetContent.style.fontStyle = 'normal';
+                } else {
+                    sheetContent.style.fontStyle = 'italic';
+                }
+            }
+        }
+
+        // Underline function
+        function toggleUnderline() {
+            const sheetContent = document.querySelector('.sheet-content');
+            if (sheetContent) {
+                if (sheetContent.style.textDecoration === 'underline') {
+                    sheetContent.style.textDecoration = 'none';
+                } else {
+                    sheetContent.style.textDecoration = 'underline';
+                }
+            }
+        }
+
+        // Bullet list function
+        function toggleBulletList() {
+            const sheetContent = document.querySelector('.sheet-content');
+            if (sheetContent) {
+                // Check if already has ul
+                if (sheetContent.querySelector('ul')) {
+                    return;
+                }
+
+                // Create a simple bullet list
+                const ul = document.createElement('ul');
+                ul.innerHTML = `
+                    <li>Пункт 1</li>
+                    <li>Пункт 2</li>
+                    <li>Пункт 3</li>
+                `;
+                ul.style.marginLeft = '20px';
+                sheetContent.appendChild(ul);
+
+                // Check and redistribute content
+                setTimeout(() => {
+                    autoCreatePagesIfNeeded();
+                    saveSheetContent();
+                }, 100);
+            }
+        }
+
+        // Number list function
+        function toggleNumberList() {
+            const sheetContent = document.querySelector('.sheet-content');
+            if (sheetContent) {
+                // Check if already has ol
+                if (sheetContent.querySelector('ol')) {
+                    return;
+                }
+
+                // Create a simple numbered list
+                const ol = document.createElement('ol');
+                ol.innerHTML = `
+                    <li>Пункт 1</li>
+                    <li>Пункт 2</li>
+                    <li>Пункт 3</li>
+                `;
+                ol.style.marginLeft = '20px';
+                sheetContent.appendChild(ol);
+
+                // Check and redistribute content
+                setTimeout(() => {
+                    autoCreatePagesIfNeeded();
+                    saveSheetContent();
+                }, 100);
+            }
+        }
+
+        // Check if sheet content overflows
+        function checkPageOverflow() {
+            const sheets = document.querySelectorAll('.document-sheet');
+            let hasOverflow = false;
+
+            sheets.forEach((sheet, index) => {
+                const sheetContent = sheet.querySelector('.sheet-content');
+                if (!sheetContent) return;
+
+                // A4 доступное место для контента: ~900px (минус шапка и отступы)
+                const maxContentHeight = 900;
+                const contentHeight = sheetContent.scrollHeight;
+
+                // Проверяем есть ли страница после текущей
+                const hasNextPage = sheet.nextElementSibling && sheet.nextElementSibling.classList.contains('document-sheet');
+
+                // Показываем предупреждение только если есть переполнение и нет следующей страницы
+                if (contentHeight > maxContentHeight && !hasNextPage) {
+                    hasOverflow = true;
+                }
+            });
+
+            // Показываем/скрываем предупреждение
+            updateOverflowWarning(hasOverflow);
+        }
+
+        // Update or show overflow warning
+        function updateOverflowWarning(isOverflowing) {
+            let warning = document.getElementById('page-overflow-warning');
+
+            if (!warning) {
+                warning = document.createElement('div');
+                warning.id = 'page-overflow-warning';
+                warning.className = 'page-overflow-warning';
+                document.body.appendChild(warning);
+            }
+
+            if (isOverflowing) {
+                warning.textContent = `⚠️ Последняя страница переполнена. Добавьте новую страницу кнопкой "Добавить страницу" или продолжайте писать — новая создастся автоматически.`;
+                warning.classList.add('show');
+            } else {
+                warning.classList.remove('show');
+            }
+        }
+
+        // Add new page manually (user action)
+        function addNewPageManual() {
+            const container = document.querySelector('.sheets-container');
+            const sheets = document.querySelectorAll('.document-sheet');
+            const pageNumber = sheets.length + 1;
+
+            createNewPage();
+
+            // Show notification
+            showNotification(`✓ Страница ${pageNumber} добавлена`);
+        }
+
+        // Create new page with header
+        function createNewPage() {
+            const container = document.querySelector('.sheets-container');
+            const firstSheet = document.querySelector('.document-sheet');
+
+            if (!firstSheet) return;
+
+            const newSheet = firstSheet.cloneNode(true);
+            const newSheetContent = newSheet.querySelector('.sheet-content');
+
+            // Clear content from new sheet
+            newSheetContent.innerHTML = '';
+
+            // Remove contenteditable from cloned sheet
+            newSheet.removeAttribute('contenteditable');
+            newSheetContent.setAttribute('contenteditable', 'true');
+            newSheetContent.setAttribute('onblur', 'saveSheetContent()');
+
+            // Update page badge
+            const oldBadge = newSheet.querySelector('.page-badge');
+            if (oldBadge) oldBadge.remove();
+
+            const pageBadge = document.createElement('div');
+            const sheets = document.querySelectorAll('.document-sheet');
+            pageBadge.className = 'page-badge';
+            pageBadge.textContent = `Страница ${sheets.length + 1}`;
+            newSheet.appendChild(pageBadge);
+
+            container.appendChild(newSheet);
+
+            // Add input listener to new sheet
+            addInputListener(newSheetContent);
+
+            return newSheet;
+        }
+
+        // Show notification message
+        function showNotification(message) {
+            const notification = document.createElement('div');
+            notification.style.cssText = `
+                position: fixed;
+                bottom: 20px;
+                right: 20px;
+                background: #4caf50;
+                color: white;
+                padding: 12px 20px;
+                border-radius: 4px;
+                box-shadow: 0 2px 8px rgba(0,0,0,0.2);
+                z-index: 1000;
+                font-size: 14px;
+                font-weight: 500;
+                animation: slideIn 0.3s ease;
+            `;
+            notification.textContent = message;
+            document.body.appendChild(notification);
+
+            setTimeout(() => {
+                notification.style.animation = 'slideOut 0.3s ease';
+                setTimeout(() => notification.remove(), 300);
+            }, 2000);
+        }
+
+        // Handle keydown for special keys
+        function handleSheetKeydown(e) {
+            const sheetContent = e.currentTarget;
+
+            // Handle Enter key - insert <br> instead of block element
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                const selection = window.getSelection();
+                if (selection.rangeCount === 0) return;
+
+                const range = selection.getRangeAt(0);
+                const br = document.createElement('br');
+                range.insertNode(br);
+                range.setStartAfter(br);
+                range.collapse(true);
+                selection.removeAllRanges();
+                selection.addRange(range);
+
+                saveSheetContent();
+                checkPageOverflow();
+            }
+
+            // Handle Shift+Enter for new paragraph
+            if (e.key === 'Enter' && e.shiftKey) {
+                e.preventDefault();
+                document.execCommand('insertHTML', false, '<p><br></p>');
+                saveSheetContent();
+            }
+        }
+
+        // Add input listener to sheet content
+        function addInputListener(element) {
+            element.addEventListener('input', () => {
+                saveSheetContent();
+                checkPageOverflow();
+                autoCreatePagesIfNeeded();
+            });
+
+            element.addEventListener('keydown', handleSheetKeydown);
+        }
+
+        // Auto-create new pages and redistribute content intelligently
+        function autoCreatePagesIfNeeded() {
+            const MAX_HEIGHT = 900; // pixels for A4 minus header
+            const MIN_HEIGHT = 100; // minimum content to consider page useful
+            const container = document.querySelector('.sheets-container');
+
+            let changed = true;
+            let iterations = 0;
+            const maxIterations = 50; // Prevent infinite loops
+
+            // Keep redistributing until stable
+            while (changed && iterations < maxIterations) {
+                changed = false;
+                iterations++;
+
+                let sheets = document.querySelectorAll('.document-sheet');
+
+                // Forward pass: move content down if page is too tall
+                for (let i = 0; i < sheets.length; i++) {
+                    const sheet = sheets[i];
+                    const content = sheet.querySelector('.sheet-content');
+
+                    if (!content) continue;
+
+                    if (content.scrollHeight > MAX_HEIGHT && content.children.length > 0) {
+                        // Ensure next page exists
+                        let nextSheet = sheet.nextElementSibling;
+                        if (!nextSheet || !nextSheet.classList.contains('document-sheet')) {
+                            createNewPage();
+                            changed = true;
+                        }
+
+                        // Move last element to next page
+                        const lastChild = content.lastElementChild;
+                        const nextContent = sheet.nextElementSibling.querySelector('.sheet-content');
+                        const movedChild = lastChild.cloneNode(true);
+                        nextContent.insertBefore(movedChild, nextContent.firstChild);
+                        lastChild.remove();
+                        changed = true;
+                    }
+                }
+
+                // Backward pass: move content up if it fits on previous page
+                sheets = document.querySelectorAll('.document-sheet');
+                for (let i = sheets.length - 1; i > 0; i--) {
+                    const sheet = sheets[i];
+                    const prevSheet = sheets[i - 1];
+                    const content = sheet.querySelector('.sheet-content');
+                    const prevContent = prevSheet.querySelector('.sheet-content');
+
+                    if (!content || !prevContent) continue;
+
+                    // If current page is empty or has very little content
+                    if (content.scrollHeight < MIN_HEIGHT && content.children.length > 0) {
+                        // Try to move first element from current page to previous
+                        const firstChild = content.firstElementChild;
+                        const prevHeight = prevContent.scrollHeight;
+                        const firstChildHeight = firstChild.scrollHeight;
+
+                        // If it fits on previous page
+                        if (prevHeight + firstChildHeight < MAX_HEIGHT) {
+                            const movedChild = firstChild.cloneNode(true);
+                            prevContent.appendChild(movedChild);
+                            firstChild.remove();
+                            changed = true;
+                        }
+                    }
+                    // If current page has content but fits on previous page
+                    else if (content.children.length > 0 && prevContent.scrollHeight + content.scrollHeight < MAX_HEIGHT * 1.2) {
+                        // Move all elements from current to previous
+                        while (content.children.length > 0) {
+                            const child = content.firstElementChild;
+                            const movedChild = child.cloneNode(true);
+                            prevContent.appendChild(movedChild);
+                            child.remove();
+                            changed = true;
+                        }
+                    }
+                }
+
+                // Remove empty pages (except the last one)
+                sheets = document.querySelectorAll('.document-sheet');
+                for (let i = sheets.length - 2; i >= 0; i--) {
+                    const sheet = sheets[i];
+                    const content = sheet.querySelector('.sheet-content');
+                    if (content && content.children.length === 0) {
+                        sheet.remove();
+                        changed = true;
+                    }
+                }
+            }
+        }
+
+        // Save sheet content function
+        let saveTimeout;
+        function saveSheetContent() {
+            clearTimeout(saveTimeout);
+            saveTimeout = setTimeout(() => {
+                // Combine all sheets content
+                const sheets = document.querySelectorAll('.sheet-content');
+                let allContent = '';
+
+                sheets.forEach((sheet, index) => {
+                    if (index > 0) {
+                        allContent += '<div style="page-break-before: always;"></div>';
+                    }
+                    allContent += sheet.innerHTML;
+                });
+
+                fetch(`/proposal/${proposalId}/update-field`, {
+                    method: 'POST',
+                    headers: {
+                        'Content-Type': 'application/x-www-form-urlencoded',
+                    },
+                    body: `fieldName=sheetContent&value=${encodeURIComponent(allContent)}`
+                }).catch(err => console.error('Error saving content:', err));
+            }, 1000);
+        }
+
+        // Initialize
+        function initializeEditor() {
+            console.log('Инициализирую редактор...');
+            loadSectionTemplates();
+            highlightTemplatePlaceholders();
+
+            // Add input listener to all sheet contents
+            const sheetContents = document.querySelectorAll('.sheet-content');
+            sheetContents.forEach(content => {
+                addInputListener(content);
+            });
+
+            // Add animation styles
+            const style = document.createElement('style');
+            style.textContent = `
+                @keyframes slideIn {
+                    from {
+                        opacity: 0;
+                        transform: translateX(100px);
+                    }
+                    to {
+                        opacity: 1;
+                        transform: translateX(0);
+                    }
+                }
+                @keyframes slideOut {
+                    from {
+                        opacity: 1;
+                        transform: translateX(0);
+                    }
+                    to {
+                        opacity: 0;
+                        transform: translateX(100px);
+                    }
+                }
+            `;
+            document.head.appendChild(style);
+
+            // Initial check for overflow
+            checkPageOverflow();
+        }
+
+        if (document.readyState === 'loading') {
+            document.addEventListener('DOMContentLoaded', initializeEditor);
+        } else {
+            initializeEditor();
+        }
+    </script>
+</body>
+</html>
