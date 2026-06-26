@@ -769,7 +769,7 @@
                     </div>
 
                     <!-- Saved content -->
-                    <span th:if="${proposal.sheetContent}" th:utext="${proposal.sheetContent}"></span>
+                    <span th:utext="${proposal.sheetContent ?: ''}"></span>
                 </div>
             </div>
             </div>
