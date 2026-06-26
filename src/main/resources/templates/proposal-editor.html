@@ -1049,16 +1049,18 @@
                 htmlContent = htmlContent.replace(regex, '<span style="color: #d32f2f;">$1</span>');
             });
 
-            // Разделяем по двойным переносам строк и фильтруем пустые
-            const paragraphs = htmlContent.split('\n\n').filter(p => p.trim().length > 0);
+            // Разделяем по одиночным переносам строк - каждая строка отдельно!
+            const lines = htmlContent.split('\n').filter(line => line.trim().length > 0);
 
-            paragraphs.forEach((para) => {
-                const p = document.createElement('p');
-                p.innerHTML = para;
-                p.style.marginBottom = '20px';
-                p.style.marginTop = '0';
-                p.style.lineHeight = '1.6';
-                sheetContent.appendChild(p);
+            lines.forEach((line) => {
+                // Используем div для каждой строки, чтобы они переносились независимо
+                const lineDiv = document.createElement('div');
+                lineDiv.innerHTML = line;
+                lineDiv.style.marginBottom = '0px';
+                lineDiv.style.marginTop = '0px';
+                lineDiv.style.lineHeight = '1.6';
+                lineDiv.style.display = 'block';
+                sheetContent.appendChild(lineDiv);
             });
 
             // Проверяем и переносим контент на новые страницы если нужно
