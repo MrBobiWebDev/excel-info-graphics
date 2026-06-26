@@ -1841,9 +1841,26 @@
             }, 1000);
         }
 
+        // Clean up duplicate meta info on page load
+        function cleanupDuplicateMetaInfo() {
+            const sheets = document.querySelectorAll('.sheet-content');
+            sheets.forEach(sheet => {
+                // Find and remove duplicate meta blocks that appear in saved content
+                const savedContentSpans = sheet.querySelectorAll('span:not(#meta-info-block) > div');
+                savedContentSpans.forEach(div => {
+                    const text = div.textContent;
+                    if ((text.includes('день месяц год') || text.includes('Вниманию:')) && !div.id) {
+                        console.log('Удаляю дублирующийся мета-блок из saved content');
+                        div.remove();
+                    }
+                });
+            });
+        }
+
         // Initialize
         function initializeEditor() {
             console.log('Инициализирую редактор...');
+            cleanupDuplicateMetaInfo(); // Clean up duplicates on page load
             loadSectionTemplates();
             highlightTemplatePlaceholders();
 
