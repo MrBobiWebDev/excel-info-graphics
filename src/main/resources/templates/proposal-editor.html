@@ -672,19 +672,19 @@
 
                     <div class="toolbar-divider-vertical"></div>
 
-                    <button class="toolbar-btn bold-btn" title="Жирный (Ctrl+B)" onclick="saveSelection(); toggleBold()">
+                    <button class="toolbar-btn bold-btn" title="Жирный (Ctrl+B)" onmousedown="saveSelection(); toggleBold(); return false">
                         <strong>Ж</strong>
                     </button>
-                    <button class="toolbar-btn italic-btn" title="Курсив (Ctrl+I)" onclick="saveSelection(); toggleItalic()">
+                    <button class="toolbar-btn italic-btn" title="Курсив (Ctrl+I)" onmousedown="saveSelection(); toggleItalic(); return false">
                         <em>К</em>
                     </button>
-                    <button class="toolbar-btn underline-btn" title="Подчеркивание (Ctrl+U)" onclick="saveSelection(); toggleUnderline()">
+                    <button class="toolbar-btn underline-btn" title="Подчеркивание (Ctrl+U)" onmousedown="saveSelection(); toggleUnderline(); return false">
                         <u>Ч</u>
                     </button>
 
                     <div class="toolbar-divider-vertical"></div>
 
-                    <button class="toolbar-btn bullet-list" title="Маркированный список" onclick="saveSelection(); toggleBulletList()">
+                    <button class="toolbar-btn bullet-list" title="Маркированный список" onmousedown="saveSelection(); toggleBulletList(); return false">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                             <circle cx="3" cy="4" r="1.5" fill="currentColor"/>
                             <line x1="6" y1="3.5" x2="14" y2="3.5" stroke="currentColor" stroke-width="1"/>
@@ -694,7 +694,7 @@
                             <line x1="6" y1="11.5" x2="14" y2="11.5" stroke="currentColor" stroke-width="1"/>
                         </svg>
                     </button>
-                    <button class="toolbar-btn number-list" title="Нумерованный список" onclick="saveSelection(); toggleNumberList()">
+                    <button class="toolbar-btn number-list" title="Нумерованный список" onmousedown="saveSelection(); toggleNumberList(); return false">
                         <svg width="16" height="16" viewBox="0 0 16 16" fill="none">
                             <!-- Line 1 -->
                             <line x1="2" y1="2" x2="3" y2="2" stroke="currentColor" stroke-width="1.5"/>
