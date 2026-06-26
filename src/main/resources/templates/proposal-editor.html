@@ -1695,19 +1695,17 @@
 
         // Add input listener to sheet content
         function addInputListener(element) {
-            // Aggressive page redistribution during user editing
+            // Very aggressive page redistribution during user editing
             let debounceTimer;
+            let redistributeTimer;
+
             element.addEventListener('input', () => {
                 clearTimeout(debounceTimer);
+                clearTimeout(redistributeTimer);
 
-                // Immediate visual feedback - check if content overflows
-                const contentHeight = element.scrollHeight;
-                const containerHeight = element.clientHeight;
-
-                // If content overflows, trigger redistribution immediately
-                if (contentHeight > containerHeight) {
-                    autoCreatePagesIfNeeded();
-                }
+                // Trigger redistribution immediately on every input
+                // because overflow: hidden makes scrollHeight unreliable
+                autoCreatePagesIfNeeded();
 
                 // Debounce save operation (writing to DB)
                 debounceTimer = setTimeout(() => {
@@ -1754,7 +1752,8 @@
                     const contentHeight = content.scrollHeight;
 
                     // Move content if it exceeds comfort height
-                    if (contentHeight > COMFORT_HEIGHT && content.children.length > 1) {
+                    // IMPORTANT: Move even if content.children.length == 1 (single section)
+                    if (contentHeight > COMFORT_HEIGHT && content.children.length > 0) {
                         // Ensure next page exists
                         let nextSheet = sheet.nextElementSibling;
                         if (!nextSheet || !nextSheet.classList.contains('document-sheet')) {
@@ -1763,9 +1762,9 @@
                             nextSheet = sheet.nextElementSibling;
                         }
 
-                        // Move last element(s) to next page
+                        // Move last element to next page
                         const nextContent = nextSheet.querySelector('.sheet-content');
-                        if (nextContent && content.children.length > 1) {
+                        if (nextContent && content.children.length > 0) {
                             const lastChild = content.lastElementChild;
                             const movedChild = lastChild.cloneNode(true);
                             nextContent.insertBefore(movedChild, nextContent.firstChild);
