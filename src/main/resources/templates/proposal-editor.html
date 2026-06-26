@@ -231,7 +231,7 @@
             outline: none;
             flex: 1;
             overflow-y: auto;
-            max-height: 990px;
+            max-height: 970px;
             white-space: normal;
             word-wrap: break-word;
             overflow-wrap: break-word;
@@ -1809,7 +1809,7 @@
         function saveSheetContent() {
             clearTimeout(saveTimeout);
             saveTimeout = setTimeout(() => {
-                // Combine all sheets content
+                // Combine all sheets content (excluding meta info)
                 const sheets = document.querySelectorAll('.sheet-content');
                 let allContent = '';
 
@@ -1817,7 +1817,15 @@
                     if (index > 0) {
                         allContent += '<div style="page-break-before: always;"></div>';
                     }
-                    allContent += sheet.innerHTML;
+
+                    // Clone sheet and remove meta info sections
+                    const sheetClone = sheet.cloneNode(true);
+
+                    // Remove first two divs (meta info blocks)
+                    const metaBlocks = sheetClone.querySelectorAll(':scope > div:nth-child(-n+2)');
+                    metaBlocks.forEach(block => block.remove());
+
+                    allContent += sheetClone.innerHTML;
                 });
 
                 fetch(`/proposal/${proposalId}/update-field`, {
