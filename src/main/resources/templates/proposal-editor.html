@@ -1158,24 +1158,20 @@
                 return false;
             }
 
-            const sheetContent = document.querySelector('.sheet-content');
-
             try {
+                // Extract the selected content
+                const contents = savedSelection.extractContents();
+
                 // Create wrapper element
                 const wrapper = document.createElement(tag);
+                wrapper.appendChild(contents);
 
-                // Try to surround contents with the wrapper
-                try {
-                    savedSelection.surroundContents(wrapper);
-                } catch (e) {
-                    // If surroundContents fails (due to complex DOM), use extractContents
-                    const contents = savedSelection.extractContents();
-                    wrapper.appendChild(contents);
-                    savedSelection.insertNode(wrapper);
-                }
+                // Insert wrapped content back
+                savedSelection.insertNode(wrapper);
 
                 saveSheetContent();
                 savedSelection = null; // Clear saved selection
+                console.log('Formatting applied successfully');
                 return true;
             } catch (err) {
                 console.error('Error applying formatting:', err);
