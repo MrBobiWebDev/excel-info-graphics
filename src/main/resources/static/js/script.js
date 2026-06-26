@@ -468,7 +468,7 @@ document.addEventListener('DOMContentLoaded', function() {
     };
 
     // Initialize everything
-    FormatManager.init();
+    // FormatManager.init(); // Disabled - using proposal-editor.html formatting instead
     EditableManager.init();
     StageManager.init();
     ChecklistManager.init();
