@@ -104,7 +104,10 @@ public class ProposalService {
                 case "introductionParagraph": proposal.setIntroductionParagraph(value); break;
                 case "taskDescription": proposal.setTaskDescription(value); break;
                 case "transitionPhrase": proposal.setTransitionPhrase(value); break;
-                case "sheetContent": proposal.setSheetContent(value); break;
+                case "sheetContent":
+                    String cleanedContent = cleanMetaInfoFromContent(value);
+                    proposal.setSheetContent(cleanedContent);
+                    break;
                 case "timeline": proposal.setTimeline(value); break;
                 case "cost": proposal.setCost(value); break;
                 case "priceOfferExpiry": proposal.setPriceOfferExpiry(value); break;
@@ -116,6 +119,18 @@ public class ProposalService {
             proposal.setUpdatedAt(LocalDateTime.now());
             proposalRepository.save(proposal);
         }
+    }
+
+    private String cleanMetaInfoFromContent(String content) {
+        if (content == null || content.isEmpty()) {
+            return content;
+        }
+        String cleaned = content;
+        cleaned = cleaned.replaceAll("data-exclude-from-save=\"true\"[^>]*>", ">");
+        cleaned = cleaned.replaceAll("<div[^>]*data-exclude-from-save=\"true\"[^>]*>.*?</div>", "");
+        cleaned = cleaned.replaceAll("<div[^>]*id=\"meta-info-block\"[^>]*>.*?</div>", "");
+        cleaned = cleaned.replaceAll("<div[^>]*id=\"salutation-block\"[^>]*>.*?</div>", "");
+        return cleaned;
     }
 
     @Transactional

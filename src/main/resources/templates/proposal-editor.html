@@ -231,7 +231,7 @@
             outline: none;
             flex: 1;
             overflow-y: auto;
-            max-height: 970px;
+            max-height: 950px;
             white-space: normal;
             word-wrap: break-word;
             overflow-wrap: break-word;
@@ -1828,10 +1828,50 @@
                         el.remove();
                     });
 
+                    // Also remove meta blocks by ID
+                    const metaBlockIds = ['meta-info-block', 'salutation-block'];
+                    metaBlockIds.forEach(id => {
+                        const block = sheetClone.querySelector(`#${id}`);
+                        if (block) {
+                            console.log(`Удаляю блок ${id} перед сохранением`);
+                            block.remove();
+                        }
+                    });
+
+                    // Remove duplicate meta-like elements that might be in the content
+                    const allElements = Array.from(sheetClone.querySelectorAll('div, span, p'));
+                    allElements.forEach(el => {
+                        const text = (el.textContent || '').toLowerCase();
+                        const hasMetaClass = el.className?.includes('meta-line');
+
+                        // Check if this looks like a meta duplicate
+                        const isMetaDuplicate = (
+                            (text.includes('день месяц') && text.length < 100) ||
+                            (text.includes('должность, компания') && text.length < 100) ||
+                            (text.includes('вниманию') && text.length < 100) ||
+                            (text.includes('уважаем') && text.length < 100) ||
+                            hasMetaClass
+                        ) && !el.id;
+
+                        if (isMetaDuplicate) {
+                            console.log('Удаляю дубль при сохранении:', text.substring(0, 40));
+                            el.remove();
+                        }
+                    });
+
                     allContent += sheetClone.innerHTML;
                 });
 
-                console.log('Сохраняю контент без мета-информации');
+                // Final cleanup - remove empty text nodes and normalize
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = allContent;
+                const textNodes = Array.from(tempDiv.childNodes).filter(node =>
+                    node.nodeType === 3 && node.textContent.trim() === ''
+                );
+                textNodes.forEach(node => node.remove());
+                allContent = tempDiv.innerHTML;
+
+                console.log('Сохраняю контент без мета-информации (длина: ' + allContent.length + ' символов)');
                 fetch(`/proposal/${proposalId}/update-field`, {
                     method: 'POST',
                     headers: {
@@ -1846,51 +1886,87 @@
         function cleanupDuplicateMetaInfo() {
             const sheets = document.querySelectorAll('.sheet-content');
             sheets.forEach(sheet => {
-                // Get the saved content span
-                const savedSpan = sheet.querySelector('span');
-                if (!savedSpan) return;
+                // Get the content HTML
+                const html = sheet.innerHTML;
 
-                // Get all divs in the saved content
-                const allDivs = Array.from(savedSpan.querySelectorAll('div'));
+                // Remove ALL divs/spans that match meta-info-block or salutation-block structure
+                // These should NOT be in saved content
+                const tempDiv = document.createElement('div');
+                tempDiv.innerHTML = html;
 
-                // Remove any div that looks like a meta block (contains date/duty/greeting)
-                allDivs.forEach(div => {
-                    const html = div.innerHTML.toLowerCase();
-                    const text = div.textContent.toLowerCase();
-
-                    // Check if it's a meta-like block
-                    if (
-                        (text.includes('день месяц') ||
-                         text.includes('должность') ||
-                         text.includes('вниманию') ||
-                         text.includes('уважаем') ||
-                         html.includes('meta-line')) &&
-                        !div.id
-                    ) {
-                        console.log('Удаляю дубль:', div.textContent.substring(0, 30));
-                        div.remove();
+                // Find and remove all meta-like blocks
+                const metaBlockIds = ['meta-info-block', 'salutation-block'];
+                metaBlockIds.forEach(id => {
+                    const block = tempDiv.querySelector(`[id="${id}"]`);
+                    if (block) {
+                        console.log(`Удаляю блок ${id} из сохраненного контента`);
+                        block.remove();
                     }
                 });
+
+                // Also remove divs that have data-exclude-from-save attribute (shouldn't be saved)
+                const excludeElements = tempDiv.querySelectorAll('[data-exclude-from-save="true"]');
+                excludeElements.forEach(el => {
+                    console.log('Удаляю элемент с data-exclude-from-save');
+                    el.remove();
+                });
+
+                // Remove any div with date/person/greeting patterns
+                const allElements = Array.from(tempDiv.querySelectorAll('div, span, p'));
+                allElements.forEach(el => {
+                    const text = el.textContent?.toLowerCase() || '';
+                    const hasMetaClass = el.className?.includes('meta-line');
+
+                    // Indicators that this is a meta element that shouldn't be here
+                    const isMetaLike = (
+                        (text.includes('день месяц') && text.length < 100) ||
+                        (text.includes('должность') && !text.includes('вычисление') && text.length < 100) ||
+                        (text.includes('вниманию') && text.length < 100) ||
+                        (text.includes('уважаем') && text.length < 100) ||
+                        hasMetaClass
+                    );
+
+                    // But keep if it's inside a multi-paragraph block
+                    const hasMultipleChildren = el.children.length > 2 ||
+                                               (el.textContent?.split('\n').length || 0) > 3;
+
+                    if (isMetaLike && !hasMultipleChildren && !el.id) {
+                        console.log('Удаляю дубль мета-информации:', text.substring(0, 40));
+                        el.remove();
+                    }
+                });
+
+                // Update sheet with cleaned content
+                sheet.innerHTML = tempDiv.innerHTML;
             });
         }
 
         // Initialize
         function initializeEditor() {
             console.log('Инициализирую редактор...');
-            cleanupDuplicateMetaInfo(); // Clean up duplicates on page load
+
+            // Step 1: Clean up duplicates BEFORE doing anything else
+            cleanupDuplicateMetaInfo();
+
+            // Step 2: Ensure no page redistribution happens on init
+            // Store current sheet count
+            const initialSheetCount = document.querySelectorAll('.document-sheet').length;
+            console.log('Initial sheet count:', initialSheetCount);
+
+            // Step 3: Load templates and styling
             loadSectionTemplates();
             highlightTemplatePlaceholders();
 
-            // Add input listener to all sheet contents
+            // Step 4: Add input listener to all sheet contents
             const sheetContents = document.querySelectorAll('.sheet-content');
             sheetContents.forEach(content => {
                 addInputListener(content);
             });
 
-            // Initialize page controls
+            // Step 5: Initialize page controls
             updatePageNumbers();
 
-            // Add animation styles
+            // Step 6: Add animation styles
             const style = document.createElement('style');
             style.textContent = `
                 @keyframes slideIn {
@@ -1916,8 +1992,37 @@
             `;
             document.head.appendChild(style);
 
-            // Initial check for overflow
+            // Step 7: Check for overflow
             checkPageOverflow();
+
+            // Step 8: Final cleanup - remove any empty pages that might have been created
+            removeEmptyPages();
+
+            console.log('Редактор инициализирован. Итого страниц:', document.querySelectorAll('.document-sheet').length);
+        }
+
+        // Remove completely empty pages (except the last one)
+        function removeEmptyPages() {
+            const sheets = document.querySelectorAll('.document-sheet');
+            if (sheets.length <= 1) return;
+
+            // Iterate from second-to-last backwards
+            for (let i = sheets.length - 2; i >= 0; i--) {
+                const sheet = sheets[i];
+                const content = sheet.querySelector('.sheet-content');
+                if (!content) continue;
+
+                // Check if truly empty
+                const hasContent = content.children.length > 0 ||
+                                 (content.textContent && content.textContent.trim().length > 0);
+
+                if (!hasContent) {
+                    console.log(`Удаляю пустую страницу ${i + 1}`);
+                    sheet.remove();
+                }
+            }
+
+            updatePageNumbers();
         }
 
         if (document.readyState === 'loading') {
