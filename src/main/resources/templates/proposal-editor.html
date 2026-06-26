@@ -1161,32 +1161,21 @@
             const sheetContent = document.querySelector('.sheet-content');
 
             try {
-                // Restore the selection
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(savedSelection);
-
-                // Ensure focus on editor
-                sheetContent.focus();
-
-                // Get the selected text
-                const selectedText = selection.toString();
-                if (!selectedText) {
-                    showNotification('⚠️ Выделите текст сначала');
-                    return false;
-                }
-
                 // Create wrapper element
                 const wrapper = document.createElement(tag);
-                wrapper.textContent = selectedText;
 
-                // Extract and wrap
-                const range = selection.getRangeAt(0);
-                const contents = range.extractContents();
-                wrapper.appendChild(contents);
-                range.insertNode(wrapper);
+                // Try to surround contents with the wrapper
+                try {
+                    savedSelection.surroundContents(wrapper);
+                } catch (e) {
+                    // If surroundContents fails (due to complex DOM), use extractContents
+                    const contents = savedSelection.extractContents();
+                    wrapper.appendChild(contents);
+                    savedSelection.insertNode(wrapper);
+                }
 
                 saveSheetContent();
+                savedSelection = null; // Clear saved selection
                 return true;
             } catch (err) {
                 console.error('Error applying formatting:', err);
@@ -1229,31 +1218,20 @@
                 return;
             }
 
-            const sheetContent = document.querySelector('.sheet-content');
-
             try {
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(savedSelection);
-
-                sheetContent.focus();
-
-                const selectedText = selection.toString();
-                if (!selectedText) {
-                    showNotification('⚠️ Выделите текст сначала');
-                    return;
-                }
-
                 const ul = document.createElement('ul');
                 const li = document.createElement('li');
-                li.textContent = selectedText;
+
+                // Extract contents and wrap in li
+                const contents = savedSelection.extractContents();
+                li.appendChild(contents);
                 ul.appendChild(li);
 
-                const range = selection.getRangeAt(0);
-                const contents = range.extractContents();
-                range.insertNode(ul);
+                // Insert the list
+                savedSelection.insertNode(ul);
 
                 saveSheetContent();
+                savedSelection = null;
                 setTimeout(() => autoCreatePagesIfNeeded(), 100);
             } catch (err) {
                 console.error('Error creating list:', err);
@@ -1268,31 +1246,20 @@
                 return;
             }
 
-            const sheetContent = document.querySelector('.sheet-content');
-
             try {
-                const selection = window.getSelection();
-                selection.removeAllRanges();
-                selection.addRange(savedSelection);
-
-                sheetContent.focus();
-
-                const selectedText = selection.toString();
-                if (!selectedText) {
-                    showNotification('⚠️ Выделите текст сначала');
-                    return;
-                }
-
                 const ol = document.createElement('ol');
                 const li = document.createElement('li');
-                li.textContent = selectedText;
+
+                // Extract contents and wrap in li
+                const contents = savedSelection.extractContents();
+                li.appendChild(contents);
                 ol.appendChild(li);
 
-                const range = selection.getRangeAt(0);
-                const contents = range.extractContents();
-                range.insertNode(ol);
+                // Insert the list
+                savedSelection.insertNode(ol);
 
                 saveSheetContent();
+                savedSelection = null;
                 setTimeout(() => autoCreatePagesIfNeeded(), 100);
             } catch (err) {
                 console.error('Error creating list:', err);
