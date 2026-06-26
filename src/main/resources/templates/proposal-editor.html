@@ -1128,6 +1128,41 @@
             return { selection, range, selectedText };
         }
 
+        // Apply formatting to selected text
+        function applyFormatting(tag) {
+            const selected = getSelectedContent();
+            if (!selected) return false;
+
+            const { range, selectedText } = selected;
+            const sheetContent = document.querySelector('.sheet-content');
+
+            try {
+                // Ensure focus is on the editor
+                sheetContent.focus();
+
+                // Create the formatting element
+                const element = document.createElement(tag);
+
+                // Clone the range and extract contents
+                const contents = range.extractContents();
+                element.appendChild(contents);
+                range.insertNode(element);
+
+                // Restore selection
+                const newRange = document.createRange();
+                newRange.selectNodeContents(element);
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(newRange);
+
+                saveSheetContent();
+                return true;
+            } catch (err) {
+                console.error('Error applying formatting:', err);
+                return false;
+            }
+        }
+
         // Text alignment function
         function setTextAlign(align) {
             const sheetContent = document.querySelector('.sheet-content');
@@ -1142,61 +1177,69 @@
 
         // Bold function - applies to selected text
         function toggleBold() {
-            const selected = getSelectedContent();
-            if (!selected) return;
-
-            document.execCommand('bold', false, null);
-            saveSheetContent();
+            applyFormatting('strong');
         }
 
         // Italic function - applies to selected text
         function toggleItalic() {
-            const selected = getSelectedContent();
-            if (!selected) return;
-
-            document.execCommand('italic', false, null);
-            saveSheetContent();
+            applyFormatting('em');
         }
 
         // Underline function - applies to selected text
         function toggleUnderline() {
+            applyFormatting('u');
+        }
+
+        // Bullet list function - wraps selected text in list
+        function toggleBulletList() {
             const selected = getSelectedContent();
             if (!selected) return;
 
-            document.execCommand('underline', false, null);
-            saveSheetContent();
-        }
+            const { range, selectedText } = selected;
+            const sheetContent = document.querySelector('.sheet-content');
 
-        // Bullet list function - applies to selected text or creates new list
-        function toggleBulletList() {
-            const selected = getSelectedContent();
+            try {
+                sheetContent.focus();
 
-            if (selected) {
-                // If text is selected, wrap it in list
-                document.execCommand('insertUnorderedList', false, null);
-            } else {
-                // If nothing selected, create empty bullet list
-                document.execCommand('insertUnorderedList', false, null);
+                const ul = document.createElement('ul');
+                const li = document.createElement('li');
+                li.textContent = selectedText;
+                ul.appendChild(li);
+
+                const contents = range.extractContents();
+                range.insertNode(ul);
+
+                saveSheetContent();
+                setTimeout(() => autoCreatePagesIfNeeded(), 100);
+            } catch (err) {
+                console.error('Error creating list:', err);
             }
-
-            saveSheetContent();
-            setTimeout(() => autoCreatePagesIfNeeded(), 100);
         }
 
-        // Number list function - applies to selected text or creates new list
+        // Number list function - wraps selected text in list
         function toggleNumberList() {
             const selected = getSelectedContent();
+            if (!selected) return;
 
-            if (selected) {
-                // If text is selected, wrap it in list
-                document.execCommand('insertOrderedList', false, null);
-            } else {
-                // If nothing selected, create empty numbered list
-                document.execCommand('insertOrderedList', false, null);
+            const { range, selectedText } = selected;
+            const sheetContent = document.querySelector('.sheet-content');
+
+            try {
+                sheetContent.focus();
+
+                const ol = document.createElement('ol');
+                const li = document.createElement('li');
+                li.textContent = selectedText;
+                ol.appendChild(li);
+
+                const contents = range.extractContents();
+                range.insertNode(ol);
+
+                saveSheetContent();
+                setTimeout(() => autoCreatePagesIfNeeded(), 100);
+            } catch (err) {
+                console.error('Error creating list:', err);
             }
-
-            saveSheetContent();
-            setTimeout(() => autoCreatePagesIfNeeded(), 100);
         }
 
         // Heading functions
@@ -1204,8 +1247,7 @@
             const selected = getSelectedContent();
             if (!selected) return;
 
-            document.execCommand(`formatBlock`, false, `<h${level}>`);
-            saveSheetContent();
+            applyFormatting(`h${level}`);
         }
 
         function makeHeading1() { makeHeading(1); }
@@ -1214,21 +1256,29 @@
 
         // Strikethrough
         function toggleStrikethrough() {
-            const selected = getSelectedContent();
-            if (!selected) return;
-
-            document.execCommand('strikethrough', false, null);
-            saveSheetContent();
+            applyFormatting('del');
         }
 
-        // Clear formatting
+        // Clear formatting - removes all tags from selection
         function clearFormatting() {
             const selected = getSelectedContent();
             if (!selected) return;
 
-            document.execCommand('removeFormat', false, null);
-            document.execCommand('unlink', false, null);
-            saveSheetContent();
+            const { range, selectedText } = selected;
+            const sheetContent = document.querySelector('.sheet-content');
+
+            try {
+                sheetContent.focus();
+
+                // Create text node without formatting
+                const textNode = document.createTextNode(selectedText);
+                const contents = range.extractContents();
+                range.insertNode(textNode);
+
+                saveSheetContent();
+            } catch (err) {
+                console.error('Error clearing formatting:', err);
+            }
         }
 
         // Update toolbar state based on selection
