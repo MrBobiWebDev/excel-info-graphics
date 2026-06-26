@@ -457,6 +457,55 @@
             font-size: 11px;
             font-weight: 600;
             z-index: 10;
+            display: flex;
+            align-items: center;
+            gap: 8px;
+            transition: all 0.2s ease;
+        }
+
+        .page-controls {
+            display: flex;
+            gap: 4px;
+            margin-left: 8px;
+            border-left: 1px solid rgba(255,255,255,0.3);
+            padding-left: 8px;
+        }
+
+        .page-control-btn {
+            background: rgba(255,255,255,0.2);
+            border: none;
+            color: white;
+            width: 20px;
+            height: 20px;
+            border-radius: 3px;
+            cursor: pointer;
+            font-size: 12px;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            transition: all 0.15s ease;
+            padding: 0;
+        }
+
+        .page-control-btn:hover {
+            background: rgba(255,255,255,0.4);
+            transform: scale(1.1);
+        }
+
+        .page-control-btn:active {
+            transform: scale(0.95);
+        }
+
+        .page-control-btn.delete-btn:hover {
+            background: #f44336;
+        }
+
+        .page-control-btn.insert-btn:hover {
+            background: #4caf50;
+        }
+
+        .page-control-btn.merge-btn:hover {
+            background: #ff9800;
         }
 
         /* Top Toolbar */
@@ -1224,7 +1273,7 @@
         }
 
         // Create new page with header
-        function createNewPage() {
+        function createNewPage(insertAfterIndex = null) {
             const container = document.querySelector('.sheets-container');
             const firstSheet = document.querySelector('.document-sheet');
 
@@ -1241,22 +1290,121 @@
             newSheetContent.setAttribute('contenteditable', 'true');
             newSheetContent.setAttribute('onblur', 'saveSheetContent()');
 
-            // Update page badge
+            // Clear old badge and controls
             const oldBadge = newSheet.querySelector('.page-badge');
             if (oldBadge) oldBadge.remove();
-
-            const pageBadge = document.createElement('div');
-            const sheets = document.querySelectorAll('.document-sheet');
-            pageBadge.className = 'page-badge';
-            pageBadge.textContent = `Страница ${sheets.length + 1}`;
-            newSheet.appendChild(pageBadge);
 
             container.appendChild(newSheet);
 
             // Add input listener to new sheet
             addInputListener(newSheetContent);
 
+            // Update all page numbers and controls
+            updatePageNumbers();
+
             return newSheet;
+        }
+
+        // Update page numbers for all sheets
+        function updatePageNumbers() {
+            const sheets = document.querySelectorAll('.document-sheet');
+            sheets.forEach((sheet, index) => {
+                let badge = sheet.querySelector('.page-badge');
+                if (!badge) {
+                    badge = document.createElement('div');
+                    badge.className = 'page-badge';
+                    sheet.appendChild(badge);
+                }
+                badge.innerHTML = `
+                    <span>Страница ${index + 1}</span>
+                    <div class="page-controls">
+                        ${index > 0 ? `<button class="page-control-btn delete-btn" onclick="deletePage(${index})" title="Удалить страницу">−</button>` : ''}
+                        <button class="page-control-btn insert-btn" onclick="insertPageAfter(${index})" title="Вставить страницу после">+</button>
+                        ${index < sheets.length - 1 ? `<button class="page-control-btn merge-btn" onclick="mergePages(${index})" title="Объединить со следующей">⇩</button>` : ''}
+                    </div>
+                `;
+            });
+        }
+
+        // Delete page with confirmation
+        function deletePage(pageIndex) {
+            const sheets = document.querySelectorAll('.document-sheet');
+
+            // Protect against deleting last page
+            if (sheets.length === 1) {
+                showNotification('⚠️ Нельзя удалить последнюю страницу');
+                return;
+            }
+
+            if (confirm(`Вы уверены, что хотите удалить страницу ${pageIndex + 1}?`)) {
+                sheets[pageIndex].remove();
+                updatePageNumbers();
+                saveSheetContent();
+                showNotification(`✓ Страница ${pageIndex + 1} удалена`);
+            }
+        }
+
+        // Insert new page after specified index
+        function insertPageAfter(pageIndex) {
+            const sheets = document.querySelectorAll('.document-sheet');
+            const container = document.querySelector('.sheets-container');
+            const firstSheet = document.querySelector('.document-sheet');
+
+            if (!firstSheet) return;
+
+            const newSheet = firstSheet.cloneNode(true);
+            const newSheetContent = newSheet.querySelector('.sheet-content');
+            newSheetContent.innerHTML = '';
+
+            newSheet.removeAttribute('contenteditable');
+            newSheetContent.setAttribute('contenteditable', 'true');
+            newSheetContent.setAttribute('onblur', 'saveSheetContent()');
+
+            const oldBadge = newSheet.querySelector('.page-badge');
+            if (oldBadge) oldBadge.remove();
+
+            // Insert after specified page
+            sheets[pageIndex].insertAdjacentElement('afterend', newSheet);
+
+            // Add input listener
+            addInputListener(newSheetContent);
+
+            // Update all page numbers
+            updatePageNumbers();
+            saveSheetContent();
+            showNotification(`✓ Новая страница добавлена после страницы ${pageIndex + 1}`);
+        }
+
+        // Merge current page with next page
+        function mergePagesDown(pageIndex) {
+            const sheets = document.querySelectorAll('.document-sheet');
+
+            if (pageIndex >= sheets.length - 1) {
+                showNotification('⚠️ Это последняя страница');
+                return;
+            }
+
+            const currentContent = sheets[pageIndex].querySelector('.sheet-content');
+            const nextContent = sheets[pageIndex + 1].querySelector('.sheet-content');
+
+            // Move all content from next page to current
+            while (nextContent.children.length > 0) {
+                const child = nextContent.firstElementChild;
+                currentContent.appendChild(child);
+            }
+
+            // Remove next page
+            sheets[pageIndex + 1].remove();
+
+            // Update page numbers
+            updatePageNumbers();
+            saveSheetContent();
+            showNotification(`✓ Страница ${pageIndex + 2} объединена со страницей ${pageIndex + 1}`);
+        }
+
+        // Alias for mergePagesDown for onclick handlers
+        function mergePages(pageIndex) {
+            mergePagesDown(pageIndex);
         }
 
         // Show notification message
@@ -1428,17 +1576,8 @@
                     }
                 }
 
-                // Update page badges with current numbers
-                sheets = document.querySelectorAll('.document-sheet');
-                sheets.forEach((sheet, index) => {
-                    let badge = sheet.querySelector('.page-badge');
-                    if (!badge) {
-                        badge = document.createElement('div');
-                        badge.className = 'page-badge';
-                        sheet.appendChild(badge);
-                    }
-                    badge.textContent = `Страница ${index + 1}`;
-                });
+                // Update all page numbers and controls
+                updatePageNumbers();
             }
 
             // Save final content after redistribution
@@ -1485,6 +1624,9 @@
             sheetContents.forEach(content => {
                 addInputListener(content);
             });
+
+            // Initialize page controls
+            updatePageNumbers();
 
             // Add animation styles
             const style = document.createElement('style');
