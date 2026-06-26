@@ -1128,37 +1128,69 @@
             return { selection, range, selectedText };
         }
 
+        // Store selection before toolbar click
+        let savedSelection = null;
+
+        function saveSelection() {
+            const selection = window.getSelection();
+            if (selection.rangeCount > 0) {
+                savedSelection = selection.getRangeAt(0);
+                return true;
+            }
+            return false;
+        }
+
+        function restoreSelection() {
+            if (savedSelection) {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(savedSelection);
+                return true;
+            }
+            return false;
+        }
+
         // Apply formatting to selected text
         function applyFormatting(tag) {
-            const selected = getSelectedContent();
-            if (!selected) return false;
+            // Check if we have saved selection
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return false;
+            }
 
-            const { range, selectedText } = selected;
             const sheetContent = document.querySelector('.sheet-content');
 
             try {
-                // Ensure focus is on the editor
-                sheetContent.focus();
-
-                // Create the formatting element
-                const element = document.createElement(tag);
-
-                // Clone the range and extract contents
-                const contents = range.extractContents();
-                element.appendChild(contents);
-                range.insertNode(element);
-
-                // Restore selection
-                const newRange = document.createRange();
-                newRange.selectNodeContents(element);
+                // Restore the selection
                 const selection = window.getSelection();
                 selection.removeAllRanges();
-                selection.addRange(newRange);
+                selection.addRange(savedSelection);
+
+                // Ensure focus on editor
+                sheetContent.focus();
+
+                // Get the selected text
+                const selectedText = selection.toString();
+                if (!selectedText) {
+                    showNotification('⚠️ Выделите текст сначала');
+                    return false;
+                }
+
+                // Create wrapper element
+                const wrapper = document.createElement(tag);
+                wrapper.textContent = selectedText;
+
+                // Extract and wrap
+                const range = selection.getRangeAt(0);
+                const contents = range.extractContents();
+                wrapper.appendChild(contents);
+                range.insertNode(wrapper);
 
                 saveSheetContent();
                 return true;
             } catch (err) {
                 console.error('Error applying formatting:', err);
+                showNotification('❌ Ошибка форматирования');
                 return false;
             }
         }
@@ -1192,20 +1224,32 @@
 
         // Bullet list function - wraps selected text in list
         function toggleBulletList() {
-            const selected = getSelectedContent();
-            if (!selected) return;
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return;
+            }
 
-            const { range, selectedText } = selected;
             const sheetContent = document.querySelector('.sheet-content');
 
             try {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(savedSelection);
+
                 sheetContent.focus();
+
+                const selectedText = selection.toString();
+                if (!selectedText) {
+                    showNotification('⚠️ Выделите текст сначала');
+                    return;
+                }
 
                 const ul = document.createElement('ul');
                 const li = document.createElement('li');
                 li.textContent = selectedText;
                 ul.appendChild(li);
 
+                const range = selection.getRangeAt(0);
                 const contents = range.extractContents();
                 range.insertNode(ul);
 
@@ -1213,25 +1257,38 @@
                 setTimeout(() => autoCreatePagesIfNeeded(), 100);
             } catch (err) {
                 console.error('Error creating list:', err);
+                showNotification('❌ Ошибка создания списка');
             }
         }
 
         // Number list function - wraps selected text in list
         function toggleNumberList() {
-            const selected = getSelectedContent();
-            if (!selected) return;
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return;
+            }
 
-            const { range, selectedText } = selected;
             const sheetContent = document.querySelector('.sheet-content');
 
             try {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(savedSelection);
+
                 sheetContent.focus();
+
+                const selectedText = selection.toString();
+                if (!selectedText) {
+                    showNotification('⚠️ Выделите текст сначала');
+                    return;
+                }
 
                 const ol = document.createElement('ol');
                 const li = document.createElement('li');
                 li.textContent = selectedText;
                 ol.appendChild(li);
 
+                const range = selection.getRangeAt(0);
                 const contents = range.extractContents();
                 range.insertNode(ol);
 
@@ -1239,6 +1296,7 @@
                 setTimeout(() => autoCreatePagesIfNeeded(), 100);
             } catch (err) {
                 console.error('Error creating list:', err);
+                showNotification('❌ Ошибка создания списка');
             }
         }
 
@@ -1261,23 +1319,36 @@
 
         // Clear formatting - removes all tags from selection
         function clearFormatting() {
-            const selected = getSelectedContent();
-            if (!selected) return;
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return;
+            }
 
-            const { range, selectedText } = selected;
             const sheetContent = document.querySelector('.sheet-content');
 
             try {
+                const selection = window.getSelection();
+                selection.removeAllRanges();
+                selection.addRange(savedSelection);
+
                 sheetContent.focus();
+
+                const selectedText = selection.toString();
+                if (!selectedText) {
+                    showNotification('⚠️ Выделите текст сначала');
+                    return;
+                }
 
                 // Create text node without formatting
                 const textNode = document.createTextNode(selectedText);
-                const contents = range.extractContents();
+                const range = selection.getRangeAt(0);
+                range.deleteContents();
                 range.insertNode(textNode);
 
                 saveSheetContent();
             } catch (err) {
                 console.error('Error clearing formatting:', err);
+                showNotification('❌ Ошибка удаления форматирования');
             }
         }
 
@@ -1767,6 +1838,18 @@
 
             // Initialize page controls
             updatePageNumbers();
+
+            // Add mousedown handler to toolbar buttons to save selection
+            const toolbar = document.querySelector('.editor-toolbar');
+            if (toolbar) {
+                const buttons = toolbar.querySelectorAll('.toolbar-btn');
+                buttons.forEach(btn => {
+                    btn.addEventListener('mousedown', (e) => {
+                        e.preventDefault();
+                        saveSelection();
+                    });
+                });
+            }
 
             // Add animation styles
             const style = document.createElement('style');
