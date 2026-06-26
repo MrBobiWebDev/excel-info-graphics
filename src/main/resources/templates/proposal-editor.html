@@ -1015,6 +1015,7 @@
             if (!sheetContent) return;
 
             // Удаляем ВСЕ пустые элементы и текстовые узлы в конце контента
+            // (в начале И в конце - чтобы не было пустых строк перед разделом)
             while (sheetContent.lastChild) {
                 const lastChild = sheetContent.lastChild;
                 const isEmpty = lastChild.nodeType === 3
@@ -1023,6 +1024,20 @@
 
                 if (isEmpty) {
                     sheetContent.removeChild(lastChild);
+                } else {
+                    break;
+                }
+            }
+
+            // Также удаляем пустые элементы в начале
+            while (sheetContent.firstChild) {
+                const firstChild = sheetContent.firstChild;
+                const isEmpty = firstChild.nodeType === 3
+                    ? firstChild.textContent.trim() === ''
+                    : (firstChild.textContent || '').trim() === '';
+
+                if (isEmpty) {
+                    sheetContent.removeChild(firstChild);
                 } else {
                     break;
                 }
