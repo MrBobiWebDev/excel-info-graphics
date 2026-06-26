@@ -1765,26 +1765,33 @@
                     if (!content) continue;
 
                     const contentHeight = content.scrollHeight;
+                    const containerHeight = content.clientHeight;
 
-                    // Move content if it exceeds comfort height
-                    // IMPORTANT: Move even if content.children.length == 1 (single section)
-                    if (contentHeight > COMFORT_HEIGHT && content.children.length > 0) {
-                        // Ensure next page exists
-                        let nextSheet = sheet.nextElementSibling;
-                        if (!nextSheet || !nextSheet.classList.contains('document-sheet')) {
-                            createNewPage();
-                            changed = true;
-                            nextSheet = sheet.nextElementSibling;
-                        }
+                    // Check if any element doesn't fit completely
+                    // If the last element's bottom position exceeds container height, move it
+                    if (content.children.length > 0) {
+                        const lastChild = content.lastElementChild;
+                        const lastChildBottom = lastChild.offsetTop + lastChild.offsetHeight;
 
-                        // Move last element to next page
-                        const nextContent = nextSheet.querySelector('.sheet-content');
-                        if (nextContent && content.children.length > 0) {
-                            const lastChild = content.lastElementChild;
-                            const movedChild = lastChild.cloneNode(true);
-                            nextContent.insertBefore(movedChild, nextContent.firstChild);
-                            lastChild.remove();
-                            changed = true;
+                        // If last element doesn't fit completely in the container
+                        if (lastChildBottom > containerHeight || contentHeight > COMFORT_HEIGHT) {
+                            // Ensure next page exists
+                            let nextSheet = sheet.nextElementSibling;
+                            if (!nextSheet || !nextSheet.classList.contains('document-sheet')) {
+                                createNewPage();
+                                changed = true;
+                                nextSheet = sheet.nextElementSibling;
+                            }
+
+                            // Move last element to next page
+                            const nextContent = nextSheet.querySelector('.sheet-content');
+                            if (nextContent && content.children.length > 0) {
+                                const elementToMove = content.lastElementChild;
+                                const movedChild = elementToMove.cloneNode(true);
+                                nextContent.insertBefore(movedChild, nextContent.firstChild);
+                                elementToMove.remove();
+                                changed = true;
+                            }
                         }
                     }
                 }
