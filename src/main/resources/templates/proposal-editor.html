@@ -1677,10 +1677,19 @@
 
         // Add input listener to sheet content
         function addInputListener(element) {
+            // Only trigger page redistribution if user is actively editing
+            // Not on initial load
+            let debounceTimer;
             element.addEventListener('input', () => {
-                saveSheetContent();
-                checkPageOverflow();
-                autoCreatePagesIfNeeded();
+                clearTimeout(debounceTimer);
+                debounceTimer = setTimeout(() => {
+                    saveSheetContent();
+                    checkPageOverflow();
+                    // Only auto-create pages during user editing, not on init
+                    if (document.readyState === 'complete') {
+                        autoCreatePagesIfNeeded();
+                    }
+                }, 500);
             });
 
             element.addEventListener('keydown', handleSheetKeydown);
@@ -1692,6 +1701,7 @@
         }
 
         // Auto-create new pages and redistribute content intelligently
+        // IMPORTANT: This should NOT be called during initialization!
         function autoCreatePagesIfNeeded() {
             const MAX_HEIGHT = 1100; // pixels for A4 full height (297mm)
             const COMFORT_HEIGHT = 1050; // comfortable height before moving content
@@ -1700,7 +1710,7 @@
 
             let changed = true;
             let iterations = 0;
-            const maxIterations = 50; // Prevent infinite loops
+            const maxIterations = 20; // Prevent infinite loops - reduced for stability
 
             // Keep redistributing until stable
             while (changed && iterations < maxIterations) {
@@ -1708,6 +1718,7 @@
                 iterations++;
 
                 let sheets = document.querySelectorAll('.document-sheet');
+                if (sheets.length === 0) break;
 
                 // Forward pass: move content down if page is too tall or approaching limit
                 for (let i = 0; i < sheets.length; i++) {
@@ -1719,7 +1730,7 @@
                     const contentHeight = content.scrollHeight;
 
                     // Move content if it exceeds comfort height
-                    if (contentHeight > COMFORT_HEIGHT && content.children.length > 0) {
+                    if (contentHeight > COMFORT_HEIGHT && content.children.length > 1) {
                         // Ensure next page exists
                         let nextSheet = sheet.nextElementSibling;
                         if (!nextSheet || !nextSheet.classList.contains('document-sheet')) {
@@ -1730,9 +1741,7 @@
 
                         // Move last element(s) to next page
                         const nextContent = nextSheet.querySelector('.sheet-content');
-
-                        // Move elements while current page is too tall
-                        while (content.scrollHeight > COMFORT_HEIGHT && content.children.length > 0) {
+                        if (nextContent && content.children.length > 1) {
                             const lastChild = content.lastElementChild;
                             const movedChild = lastChild.cloneNode(true);
                             nextContent.insertBefore(movedChild, nextContent.firstChild);
@@ -1755,22 +1764,20 @@
                     const contentHeight = content.scrollHeight;
                     const prevHeight = prevContent.scrollHeight;
 
-                    // If current page is almost empty
-                    if (contentHeight < MIN_HEIGHT && content.children.length > 0) {
-                        // Try to move all content to previous page
-                        if (prevHeight + contentHeight < MAX_HEIGHT) {
-                            while (content.children.length > 0) {
-                                const child = content.firstElementChild;
-                                const movedChild = child.cloneNode(true);
-                                prevContent.appendChild(movedChild);
-                                child.remove();
-                                changed = true;
-                            }
+                    // If current page is almost empty and can move to previous
+                    if (contentHeight < MIN_HEIGHT && content.children.length > 0 &&
+                        prevHeight + contentHeight < MAX_HEIGHT) {
+                        while (content.children.length > 0) {
+                            const child = content.firstElementChild;
+                            const movedChild = child.cloneNode(true);
+                            prevContent.appendChild(movedChild);
+                            child.remove();
+                            changed = true;
                         }
                     }
-                    // If current page can fit on previous page
-                    else if (content.children.length > 0 && prevHeight + contentHeight < MAX_HEIGHT) {
-                        // Move all elements from current to previous
+                    // If all content fits on previous page
+                    else if (content.children.length > 0 && content.children.length <= 2 &&
+                             prevHeight + contentHeight < MAX_HEIGHT) {
                         while (content.children.length > 0) {
                             const child = content.firstElementChild;
                             const movedChild = child.cloneNode(true);
