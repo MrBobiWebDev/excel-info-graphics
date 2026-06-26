@@ -149,6 +149,7 @@
             flex-direction: column;
             gap: 30px;
             padding: 30px 50px;
+            min-height: min-content;
         }
 
         .document-sheet {
@@ -230,8 +231,8 @@
             padding-top: 20px;
             outline: none;
             flex: 1;
-            overflow-y: auto;
-            max-height: 950px;
+            overflow: hidden;
+            height: 950px;
             white-space: normal;
             word-wrap: break-word;
             overflow-wrap: break-word;
@@ -1677,19 +1678,25 @@
 
         // Add input listener to sheet content
         function addInputListener(element) {
-            // Only trigger page redistribution if user is actively editing
-            // Not on initial load
+            // Aggressive page redistribution during user editing
             let debounceTimer;
             element.addEventListener('input', () => {
                 clearTimeout(debounceTimer);
+
+                // Immediate visual feedback - check if content overflows
+                const contentHeight = element.scrollHeight;
+                const containerHeight = element.clientHeight;
+
+                // If content overflows, trigger redistribution immediately
+                if (contentHeight > containerHeight) {
+                    autoCreatePagesIfNeeded();
+                }
+
+                // Debounce save operation (writing to DB)
                 debounceTimer = setTimeout(() => {
                     saveSheetContent();
                     checkPageOverflow();
-                    // Only auto-create pages during user editing, not on init
-                    if (document.readyState === 'complete') {
-                        autoCreatePagesIfNeeded();
-                    }
-                }, 500);
+                }, 200); // Faster debounce for responsiveness
             });
 
             element.addEventListener('keydown', handleSheetKeydown);
