@@ -1152,3 +1152,6 @@ The object is already closed [90007-224]
 2026-06-26 23:17:48.468934+03:00 jdbc[3]: exception
 org.h2.jdbc.JdbcSQLNonTransientException: Объект уже закрыт
 The object is already closed [90007-224]
+2026-06-26 23:21:36.249460+03:00 jdbc[3]: exception
+org.h2.jdbc.JdbcSQLNonTransientException: Объект уже закрыт
+The object is already closed [90007-224]

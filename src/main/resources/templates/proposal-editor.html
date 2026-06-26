@@ -2012,10 +2012,15 @@
             `;
             document.head.appendChild(style);
 
-            // Step 7: Check for overflow
+            // Step 7: Redistribute content to pages if needed
+            // IMPORTANT: Do this BEFORE removing empty pages!
+            autoCreatePagesIfNeeded();
+
+            // Step 8: Check for overflow
             checkPageOverflow();
 
-            // Step 8: Final cleanup - remove any empty pages that might have been created
+            // Step 9: Final cleanup - remove any TRULY empty pages
+            // (after redistribution, empty pages are those that have no content)
             removeEmptyPages();
 
             console.log('Редактор инициализирован. Итого страниц:', document.querySelectorAll('.document-sheet').length);
