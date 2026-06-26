@@ -1133,10 +1133,15 @@
 
         function saveSelection() {
             const selection = window.getSelection();
+            const selectedText = selection.toString();
+            console.log('Saving selection:', selectedText);
+
             if (selection.rangeCount > 0) {
                 savedSelection = selection.getRangeAt(0);
+                console.log('Saved range:', savedSelection);
                 return true;
             }
+            console.log('No selection to save');
             return false;
         }
 
@@ -1152,26 +1157,34 @@
 
         // Apply formatting to selected text
         function applyFormatting(tag) {
+            console.log('applyFormatting called with tag:', tag);
+            console.log('savedSelection:', savedSelection);
+
             // Check if we have saved selection
             if (!savedSelection) {
+                console.log('No saved selection!');
                 showNotification('⚠️ Выделите текст сначала');
                 return false;
             }
 
             try {
+                console.log('Extracting contents...');
                 // Extract the selected content
                 const contents = savedSelection.extractContents();
+                console.log('Contents extracted:', contents);
 
                 // Create wrapper element
                 const wrapper = document.createElement(tag);
                 wrapper.appendChild(contents);
+                console.log('Wrapper created:', wrapper);
 
                 // Insert wrapped content back
                 savedSelection.insertNode(wrapper);
+                console.log('Wrapper inserted');
 
                 saveSheetContent();
                 savedSelection = null; // Clear saved selection
-                console.log('Formatting applied successfully');
+                console.log('Formatting applied successfully with tag:', tag);
                 return true;
             } catch (err) {
                 console.error('Error applying formatting:', err);
@@ -1194,6 +1207,8 @@
 
         // Bold function - applies to selected text
         function toggleBold() {
+            console.log('toggleBold called');
+            console.log('Saved selection:', savedSelection);
             applyFormatting('strong');
         }
 
