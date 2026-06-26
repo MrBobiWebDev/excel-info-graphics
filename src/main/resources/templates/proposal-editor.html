@@ -232,6 +232,12 @@
             flex: 1;
             overflow-y: auto;
             max-height: 900px;
+            white-space: normal;
+            word-wrap: break-word;
+            overflow-wrap: break-word;
+            word-break: break-word;
+            line-height: 1.5;
+            text-align: justify;
         }
 
         .sheet-content:focus {
@@ -1161,15 +1167,23 @@
                 const sheetContent = sheet.querySelector('.sheet-content');
                 if (!sheetContent) return;
 
-                // A4 доступное место для контента: ~900px (минус шапка и отступы)
-                const maxContentHeight = 900;
+                // A4 доступное место для контента: 1100px (включая padding и margin)
+                // Это равно примерно 297mm - (header + divider + padding + margins)
+                const MAX_HEIGHT = 1100;
                 const contentHeight = sheetContent.scrollHeight;
+                const sheetRect = sheet.getBoundingClientRect();
+                const totalSheetHeight = sheetRect.height;
 
                 // Проверяем есть ли страница после текущей
                 const hasNextPage = sheet.nextElementSibling && sheet.nextElementSibling.classList.contains('document-sheet');
 
+                // Логирование для отладки
+                if (contentHeight > MAX_HEIGHT) {
+                    console.log(`Page ${index + 1} overflow detected: content ${contentHeight}px > max ${MAX_HEIGHT}px`);
+                }
+
                 // Показываем предупреждение только если есть переполнение и нет следующей страницы
-                if (contentHeight > maxContentHeight && !hasNextPage) {
+                if (contentHeight > MAX_HEIGHT && !hasNextPage) {
                     hasOverflow = true;
                 }
             });
@@ -1314,8 +1328,9 @@
 
         // Auto-create new pages and redistribute content intelligently
         function autoCreatePagesIfNeeded() {
-            const MAX_HEIGHT = 900; // pixels for A4 minus header
-            const MIN_HEIGHT = 100; // minimum content to consider page useful
+            const MAX_HEIGHT = 1100; // pixels for A4 full height (297mm)
+            const COMFORT_HEIGHT = 1050; // comfortable height before moving content
+            const MIN_HEIGHT = 50; // minimum content to consider page useful
             const container = document.querySelector('.sheets-container');
 
             let changed = true;
@@ -1329,28 +1344,36 @@
 
                 let sheets = document.querySelectorAll('.document-sheet');
 
-                // Forward pass: move content down if page is too tall
+                // Forward pass: move content down if page is too tall or approaching limit
                 for (let i = 0; i < sheets.length; i++) {
                     const sheet = sheets[i];
                     const content = sheet.querySelector('.sheet-content');
 
                     if (!content) continue;
 
-                    if (content.scrollHeight > MAX_HEIGHT && content.children.length > 0) {
+                    const contentHeight = content.scrollHeight;
+
+                    // Move content if it exceeds comfort height
+                    if (contentHeight > COMFORT_HEIGHT && content.children.length > 0) {
                         // Ensure next page exists
                         let nextSheet = sheet.nextElementSibling;
                         if (!nextSheet || !nextSheet.classList.contains('document-sheet')) {
                             createNewPage();
                             changed = true;
+                            nextSheet = sheet.nextElementSibling;
                         }
 
-                        // Move last element to next page
-                        const lastChild = content.lastElementChild;
-                        const nextContent = sheet.nextElementSibling.querySelector('.sheet-content');
-                        const movedChild = lastChild.cloneNode(true);
-                        nextContent.insertBefore(movedChild, nextContent.firstChild);
-                        lastChild.remove();
-                        changed = true;
+                        // Move last element(s) to next page
+                        const nextContent = nextSheet.querySelector('.sheet-content');
+
+                        // Move elements while current page is too tall
+                        while (content.scrollHeight > COMFORT_HEIGHT && content.children.length > 0) {
+                            const lastChild = content.lastElementChild;
+                            const movedChild = lastChild.cloneNode(true);
+                            nextContent.insertBefore(movedChild, nextContent.firstChild);
+                            lastChild.remove();
+                            changed = true;
+                        }
                     }
                 }
 
@@ -1364,23 +1387,24 @@
 
                     if (!content || !prevContent) continue;
 
-                    // If current page is empty or has very little content
-                    if (content.scrollHeight < MIN_HEIGHT && content.children.length > 0) {
-                        // Try to move first element from current page to previous
-                        const firstChild = content.firstElementChild;
-                        const prevHeight = prevContent.scrollHeight;
-                        const firstChildHeight = firstChild.scrollHeight;
+                    const contentHeight = content.scrollHeight;
+                    const prevHeight = prevContent.scrollHeight;
 
-                        // If it fits on previous page
-                        if (prevHeight + firstChildHeight < MAX_HEIGHT) {
-                            const movedChild = firstChild.cloneNode(true);
-                            prevContent.appendChild(movedChild);
-                            firstChild.remove();
-                            changed = true;
+                    // If current page is almost empty
+                    if (contentHeight < MIN_HEIGHT && content.children.length > 0) {
+                        // Try to move all content to previous page
+                        if (prevHeight + contentHeight < MAX_HEIGHT) {
+                            while (content.children.length > 0) {
+                                const child = content.firstElementChild;
+                                const movedChild = child.cloneNode(true);
+                                prevContent.appendChild(movedChild);
+                                child.remove();
+                                changed = true;
+                            }
                         }
                     }
-                    // If current page has content but fits on previous page
-                    else if (content.children.length > 0 && prevContent.scrollHeight + content.scrollHeight < MAX_HEIGHT * 1.2) {
+                    // If current page can fit on previous page
+                    else if (content.children.length > 0 && prevHeight + contentHeight < MAX_HEIGHT) {
                         // Move all elements from current to previous
                         while (content.children.length > 0) {
                             const child = content.firstElementChild;
@@ -1398,10 +1422,29 @@
                     const sheet = sheets[i];
                     const content = sheet.querySelector('.sheet-content');
                     if (content && content.children.length === 0) {
+                        console.log(`Removing empty page ${i + 1}`);
                         sheet.remove();
                         changed = true;
                     }
                 }
+
+                // Update page badges with current numbers
+                sheets = document.querySelectorAll('.document-sheet');
+                sheets.forEach((sheet, index) => {
+                    let badge = sheet.querySelector('.page-badge');
+                    if (!badge) {
+                        badge = document.createElement('div');
+                        badge.className = 'page-badge';
+                        sheet.appendChild(badge);
+                    }
+                    badge.textContent = `Страница ${index + 1}`;
+                });
+            }
+
+            // Save final content after redistribution
+            if (iterations > 0) {
+                console.log(`Page distribution completed in ${iterations} iterations`);
+                saveSheetContent();
             }
         }
 
