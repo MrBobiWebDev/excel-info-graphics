@@ -1207,19 +1207,47 @@
 
         // Bold function - applies to selected text
         function toggleBold() {
-            console.log('toggleBold called');
-            console.log('Saved selection:', savedSelection);
-            applyFormatting('strong');
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return;
+            }
+            // Restore selection and apply formatting
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(savedSelection);
+            document.execCommand('bold', false, null);
+            saveSheetContent();
+            savedSelection = null;
         }
 
         // Italic function - applies to selected text
         function toggleItalic() {
-            applyFormatting('em');
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return;
+            }
+            // Restore selection and apply formatting
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(savedSelection);
+            document.execCommand('italic', false, null);
+            saveSheetContent();
+            savedSelection = null;
         }
 
         // Underline function - applies to selected text
         function toggleUnderline() {
-            applyFormatting('u');
+            if (!savedSelection) {
+                showNotification('⚠️ Выделите текст сначала');
+                return;
+            }
+            // Restore selection and apply formatting
+            const sel = window.getSelection();
+            sel.removeAllRanges();
+            sel.addRange(savedSelection);
+            document.execCommand('underline', false, null);
+            saveSheetContent();
+            savedSelection = null;
         }
 
         // Bullet list function - wraps selected text in list
