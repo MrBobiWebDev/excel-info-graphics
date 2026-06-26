@@ -740,7 +740,7 @@
                 <!-- Content -->
                 <div class="sheet-content" contenteditable="true" onblur="saveSheetContent()">
                     <!-- Meta info - always shown -->
-                    <div style="display: flex; justify-content: space-between; margin-bottom: 30px; align-items: flex-start;">
+                    <div id="meta-info-block" style="display: flex; justify-content: space-between; margin-bottom: 30px; align-items: flex-start;">
                         <div style="flex: 1;">
                             <div class="meta-line"
                                  th:text="${proposal.dateInfo ?: 'день месяц год'}"
@@ -761,7 +761,7 @@
                     </div>
 
                     <!-- Salutation - always shown -->
-                    <div style="margin-bottom: 20px; margin-top: 15px;">
+                    <div id="salutation-block" style="margin-bottom: 20px; margin-top: 15px;">
                         <span style="color: #000000;">Уважаем</span><span class="meta-line" style="color: #d32f2f; margin-bottom: 0;"
                               th:text="${proposal.salutation ?: 'ый/ая ХХХХХХХ,'}"
                               contenteditable="true"
@@ -1818,12 +1818,15 @@
                         allContent += '<div style="page-break-before: always;"></div>';
                     }
 
-                    // Clone sheet and remove meta info sections
+                    // Clone sheet and remove meta info sections by ID
                     const sheetClone = sheet.cloneNode(true);
 
-                    // Remove first two divs (meta info blocks)
-                    const metaBlocks = sheetClone.querySelectorAll(':scope > div:nth-child(-n+2)');
-                    metaBlocks.forEach(block => block.remove());
+                    // Remove meta-info-block and salutation-block
+                    const metaInfoBlock = sheetClone.querySelector('#meta-info-block');
+                    const salutationBlock = sheetClone.querySelector('#salutation-block');
+
+                    if (metaInfoBlock) metaInfoBlock.remove();
+                    if (salutationBlock) salutationBlock.remove();
 
                     allContent += sheetClone.innerHTML;
                 });
