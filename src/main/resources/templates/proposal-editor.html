@@ -740,7 +740,7 @@
                 <!-- Content -->
                 <div class="sheet-content" contenteditable="true" onblur="saveSheetContent()">
                     <!-- Meta info - always shown -->
-                    <div id="meta-info-block" style="display: flex; justify-content: space-between; margin-bottom: 30px; align-items: flex-start;">
+                    <div id="meta-info-block" data-exclude-from-save="true" style="display: flex; justify-content: space-between; margin-bottom: 30px; align-items: flex-start;">
                         <div style="flex: 1;">
                             <div class="meta-line"
                                  th:text="${proposal.dateInfo ?: 'день месяц год'}"
@@ -761,7 +761,7 @@
                     </div>
 
                     <!-- Salutation - always shown -->
-                    <div id="salutation-block" style="margin-bottom: 20px; margin-top: 15px;">
+                    <div id="salutation-block" data-exclude-from-save="true" style="margin-bottom: 20px; margin-top: 15px;">
                         <span style="color: #000000;">Уважаем</span><span class="meta-line" style="color: #d32f2f; margin-bottom: 0;"
                               th:text="${proposal.salutation ?: 'ый/ая ХХХХХХХ,'}"
                               contenteditable="true"
@@ -1818,19 +1818,20 @@
                         allContent += '<div style="page-break-before: always;"></div>';
                     }
 
-                    // Clone sheet and remove meta info sections by ID
+                    // Clone sheet and remove all elements marked to exclude
                     const sheetClone = sheet.cloneNode(true);
 
-                    // Remove meta-info-block and salutation-block
-                    const metaInfoBlock = sheetClone.querySelector('#meta-info-block');
-                    const salutationBlock = sheetClone.querySelector('#salutation-block');
-
-                    if (metaInfoBlock) metaInfoBlock.remove();
-                    if (salutationBlock) salutationBlock.remove();
+                    // Remove ALL elements with data-exclude-from-save attribute
+                    const excludeElements = sheetClone.querySelectorAll('[data-exclude-from-save="true"]');
+                    excludeElements.forEach(el => {
+                        console.log('Исключаю из сохранения:', el.id);
+                        el.remove();
+                    });
 
                     allContent += sheetClone.innerHTML;
                 });
 
+                console.log('Сохраняю контент без мета-информации');
                 fetch(`/proposal/${proposalId}/update-field`, {
                     method: 'POST',
                     headers: {
