@@ -1064,33 +1064,36 @@
                 htmlContent = htmlContent.replace(regex, '<span style="color: #d32f2f;">$1</span>');
             });
 
-            // Разделяем по двойным переносам (абзацы), но внутри каждого абзаца строки обычного переноса
+            // Разделяем по двойным переносам для определения абзацев
             const paragraphs = htmlContent.split('\n\n').filter(p => p.trim().length > 0);
 
-            paragraphs.forEach((para) => {
-                // Создаем обертку для каждого абзаца (раздела)
-                const sectionDiv = document.createElement('div');
-                sectionDiv.style.marginBottom = '20px';
-                sectionDiv.style.marginTop = '0px';
-                sectionDiv.style.lineHeight = '1.6';
-                sectionDiv.style.display = 'block';
-                sectionDiv.className = 'template-section';
-
-                // Разбиваем абзац на строки
+            paragraphs.forEach((para, paraIndex) => {
+                // Разбиваем абзац на отдельные СТРОКИ
                 const lines = para.split('\n').filter(line => line.trim().length > 0);
 
-                lines.forEach((line, index) => {
-                    const lineSpan = document.createElement('span');
-                    lineSpan.innerHTML = line;
-                    sectionDiv.appendChild(lineSpan);
+                // Каждая СТРОКА - это отдельный элемент div (не span + br)
+                // Это позволяет переносить строки независимо друг от друга
+                lines.forEach((line, lineIndex) => {
+                    const lineDiv = document.createElement('div');
+                    lineDiv.innerHTML = line;
+                    lineDiv.style.marginBottom = '0px';
+                    lineDiv.style.marginTop = '0px';
+                    lineDiv.style.lineHeight = '1.6';
+                    lineDiv.style.display = 'block';
+                    lineDiv.className = 'template-line';
 
-                    // Добавляем перевод строки между строками (кроме последней)
-                    if (index < lines.length - 1) {
-                        sectionDiv.appendChild(document.createElement('br'));
-                    }
+                    sheetContent.appendChild(lineDiv);
                 });
 
-                sheetContent.appendChild(sectionDiv);
+                // Добавляем пробел между абзацами (кроме последнего)
+                if (paraIndex < paragraphs.length - 1) {
+                    const spacerDiv = document.createElement('div');
+                    spacerDiv.style.marginBottom = '20px';
+                    spacerDiv.style.marginTop = '0px';
+                    spacerDiv.style.height = '0px';
+                    spacerDiv.className = 'template-paragraph-spacer';
+                    sheetContent.appendChild(spacerDiv);
+                }
             });
 
             // Проверяем и переносим контент на новые страницы если нужно
