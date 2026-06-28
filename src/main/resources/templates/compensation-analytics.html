@@ -1,0 +1,299 @@
+<!DOCTYPE html>
+<html lang="ru" xmlns:th="http://www.thymeleaf.org">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Аналитика вознаграждения</title>
+    <link rel="stylesheet" th:href="@{/css/style.css}">
+</head>
+<body class="analytics-page">
+    <main class="analytics-shell">
+        <header class="analytics-topbar">
+            <div class="analytics-brand">SIQIN</div>
+        </header>
+
+        <section class="analytics-upload" th:if="${analytics == null}">
+            <div>
+                <p class="analytics-kicker">Excel → аналитический слайд</p>
+                <h1>Основные аналитические данные отчета по вознаграждению</h1>
+                <p class="analytics-lead">Загрузите таблицу с колонками FIX, STI и LTI. Приложение прочитает шапку, посчитает уровни рынка, структуру дохода и стратегию оплаты.</p>
+            </div>
+
+            <form class="upload-panel" method="post" action="/compensation-analytics" enctype="multipart/form-data">
+                <label class="file-drop">
+                    <input type="file" name="file" accept=".xlsx,.xls" required>
+                    <span class="file-drop-title">Выберите Excel-файл</span>
+                    <span class="file-drop-subtitle">Поддерживаются .xlsx и .xls со структурой как в отчете</span>
+                </label>
+                <button type="submit" class="analytics-primary-btn">Построить графики</button>
+                <div class="analytics-error" th:if="${error}" th:text="${error}"></div>
+            </form>
+        </section>
+
+        <section class="analytics-report" th:if="${analytics != null}">
+            <div class="report-heading">
+                <div>
+                    <h1>Основные аналитические данные отчета по вознаграждению</h1>
+                    <p th:text="'Файл: ' + ${analytics.fileName} + ' · строк с данными: ' + ${analytics.sourceRowCount}"></p>
+                </div>
+                <form method="get" action="/compensation-analytics">
+                    <button type="submit" class="analytics-secondary-btn">Загрузить другой файл</button>
+                </form>
+            </div>
+
+            <div class="analytics-warnings" th:if="${!analytics.warnings.isEmpty()}">
+                <div th:each="warning : ${analytics.warnings}" th:text="${warning}"></div>
+            </div>
+
+            <div class="insight-grid">
+                <article class="insight-block">
+                    <div class="insight-copy">
+                        <span class="insight-number">01</span>
+                        <div class="insight-rule"></div>
+                        <div>
+                            <h2>Уровни целевого вознаграждения</h2>
+                            <p>Статистическое представление данных по полному целевому доходу: FIX + STI + LTI.</p>
+                        </div>
+                    </div>
+
+                    <div class="percentile-chart" th:if="${!analytics.marketSampleInsufficient}">
+                        <div class="percentile-row" th:each="point : ${analytics.percentilePoints}">
+                            <span class="percentile-label" th:text="${point.label}"></span>
+                            <div class="percentile-track">
+                                <div class="percentile-bar" th:style="'width:' + ${point.widthPercent} + '%'"></div>
+                            </div>
+                            <span class="percentile-value" th:text="${#numbers.formatDecimal(point.value / 1000000, 1, 1)} + ' млн'"></span>
+                        </div>
+                        <div class="client-marker" th:if="${analytics.clientRow != null}"
+                             th:style="'left:' + ${analytics.clientPositionPercent} + '%'">
+                            Компания
+                        </div>
+                    </div>
+
+                    <div class="single-benchmark-chart" th:if="${analytics.marketSampleInsufficient && analytics.clientRow != null}">
+                        <div class="single-benchmark-label">Компания</div>
+                        <div class="single-benchmark-track">
+                            <div class="single-benchmark-bar"></div>
+                        </div>
+                        <div class="single-benchmark-value" th:text="${#numbers.formatDecimal(analytics.clientRow.targetTotal / 1000000, 1, 1)} + ' млн'"></div>
+                        <p>Перцентили построятся, когда в файле будет несколько рыночных строк.</p>
+                    </div>
+                </article>
+
+                <article class="insight-block">
+                    <div class="insight-copy">
+                        <span class="insight-number">02</span>
+                        <div class="insight-rule"></div>
+                        <div>
+                            <h2>Структура дохода</h2>
+                            <p>Сравнение состава total compensation по компаниям: базовый оклад, краткосрочный и долгосрочный бонус.</p>
+                        </div>
+                    </div>
+
+                    <div class="stacked-chart">
+                        <div class="stacked-row" th:each="row, iter : ${analytics.rows}">
+                            <span class="stacked-label" th:text="${row.client ? 'Компания' : 'Компания ' + iter.count}"></span>
+                            <div class="stacked-track">
+                                <span class="stacked-segment fix"
+                                      th:style="'width:' + ${row.fixedSharePercent} + '%'"></span>
+                                <span class="stacked-segment sti"
+                                      th:style="'width:' + ${row.stiSharePercent} + '%'"></span>
+                                <span class="stacked-segment lti"
+                                      th:style="'width:' + ${row.ltiSharePercent} + '%'"></span>
+                            </div>
+                        </div>
+                    </div>
+                </article>
+
+                <article class="insight-block strategy-block">
+                    <div class="insight-copy">
+                        <span class="insight-number">03</span>
+                        <div class="insight-rule"></div>
+                        <div>
+                            <h2>Стратегии оплаты</h2>
+                            <p>Распределение компаний по уровню FIX и переменного вознаграждения STI + LTI.</p>
+                        </div>
+                    </div>
+
+                    <div class="strategy-chart">
+                        <div class="axis-label axis-low">Низкий</div>
+                        <div class="axis-label axis-high">Высокий</div>
+                        <div class="axis-y-high">Высокий</div>
+                        <div class="axis-y-low">Низкий</div>
+                        <div class="axis-x">FIX</div>
+                        <div class="axis-y">STI+LTI</div>
+                        <div class="quadrant"></div>
+                        <div class="quadrant"></div>
+                        <div class="quadrant"></div>
+                        <div class="quadrant"></div>
+                        <div class="strategy-point"
+                             th:each="row, iter : ${analytics.rows}"
+                             th:classappend="${row.client} ? ' client-point' : ''"
+                             th:title="${row.label}"
+                             th:style="'left:' + ${row.strategyXPercent} + '%; bottom:' + ${row.strategyYPercent} + '%'">
+                            <span th:if="${row.client}">Клиент</span>
+                        </div>
+                    </div>
+                </article>
+            </div>
+
+            <p class="report-footnote">Все отчеты содержат указание перечня компаний и количества данных, на основании которых они построены.</p>
+            <section class="income-benchmark-slide">
+                <div class="benchmark-info-panel">
+                    <div class="benchmark-info-column">
+                        <h2>Должность Клиента:</h2>
+                        <ul>
+                            <li th:each="position : ${analytics.clientPositions}" th:text="${position}"></li>
+                        </ul>
+                    </div>
+                    <div class="benchmark-info-column">
+                        <h2 th:text="'Данные по ' + ${analytics.marketCompanyNames.size()} + ' компаниям:'"></h2>
+                        <p>
+                            <span th:each="company, iter : ${analytics.marketCompanyNames}"
+                                  th:text="${company + (iter.last ? '' : ', ')}"></span>
+                        </p>
+                    </div>
+                </div>
+
+                <div class="income-card-grid">
+                    <article class="income-card" th:each="chart : ${analytics.incomeBenchmarkCharts}">
+                        <h3 th:text="${chart.title}"></h3>
+                        <div class="income-bars">
+                            <div class="income-bar-row" th:each="bar : ${chart.bars}">
+                                <div class="income-bar-label" th:text="${bar.label}"></div>
+                                <div class="income-bar-track">
+                                    <div class="income-bar"
+                                         th:classappend="${bar.highlighted} ? ' income-bar-company' : ''"
+                                         th:style="'width:' + ${bar.widthPercent} + '%'">
+                                        <span th:text="${#numbers.formatDecimal(bar.value / 1000, 1, 0)}"></span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                    </article>
+                </div>
+            </section>
+            <section class="pay-mix-slide" th:if="${!analytics.payMixGroups.isEmpty()}">
+                <div class="pay-mix-grid">
+                    <article class="pay-mix-panel" th:each="group : ${analytics.payMixGroups}">
+                        <h2 th:text="${group.title}"></h2>
+                        <div class="pay-mix-bars">
+                            <div class="pay-mix-row" th:each="row : ${group.rows}">
+                                <div class="pay-mix-label" th:text="${row.label}"></div>
+                                <div class="pay-mix-track">
+                                    <div class="pay-mix-segment pay-mix-fix"
+                                         th:style="'width:' + ${row.fixedSharePercent} + '%'">
+                                        <span th:if="${row.fixedSharePercent >= 10}" th:text="${row.fixedSharePercent} + '%'">69%</span>
+                                    </div>
+                                    <div class="pay-mix-segment pay-mix-sti"
+                                         th:style="'width:' + ${row.stiSharePercent} + '%'">
+                                        <span th:if="${row.stiSharePercent >= 8}" th:text="${row.stiSharePercent} + '%'">14%</span>
+                                    </div>
+                                    <div class="pay-mix-segment pay-mix-lti"
+                                         th:style="'width:' + ${row.ltiSharePercent} + '%'">
+                                        <span th:if="${row.ltiSharePercent >= 8}" th:text="${row.ltiSharePercent} + '%'">17%</span>
+                                    </div>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="pay-mix-legend">
+                            <span><i class="legend-fix"></i>FIX</span>
+                            <span><i class="legend-sti"></i>STI</span>
+                            <span><i class="legend-lti"></i>LTI</span>
+                        </div>
+                    </article>
+                </div>
+
+                <div class="pay-mix-note">
+                    <h2>Размер гранта и функция сотрудника</h2>
+                    <p>В большинстве компаний размер гранта зависит в большей степени от грейда и индивидуальных заслуг, чем от функции. Разница в целевых размеров грантов на одинаковых грейдах существует, но обычно не превышает 10% от FIX.</p>
+                </div>
+            </section>
+
+            <section class="total-income-slide" th:if="${analytics.totalIncomeAnalysis != null}">
+                <div class="total-income-header">
+                    <h1 th:text="${analytics.totalIncomeAnalysis.title}">Анализ совокупного дохода: Уровень 1</h1>
+                    <div class="total-income-brand">SIQIN</div>
+                </div>
+
+                <div class="total-income-info">
+                    <p><strong>Должность Клиента:</strong> <span th:text="${analytics.totalIncomeAnalysis.clientPosition}"></span></p>
+                    <p><strong>Роль для сравнения:</strong> <span th:text="${analytics.totalIncomeAnalysis.comparisonRole}"></span></p>
+                    <p><strong th:text="${analytics.totalIncomeAnalysis.sampleName}">Выборка компаний:</strong>
+                        <span th:each="company, iter : ${analytics.totalIncomeAnalysis.companyNames}"
+                              th:text="${company + (iter.last ? '' : ', ')}"></span>
+                    </p>
+                </div>
+
+                <div class="total-income-body">
+                    <div class="total-income-bars">
+                        <div class="total-income-bar-row" th:each="bar : ${analytics.totalIncomeAnalysis.bars}">
+                            <div class="total-income-bar-label" th:text="${bar.label}"></div>
+                            <div class="total-income-bar-track" th:classappend="${bar.client} ? ' total-income-client-track' : ''">
+                                <div class="total-income-segment total-income-fix"
+                                     th:style="'width:' + ${bar.fixedSharePercent} + '%'">
+                                    <span th:if="${bar.fixedSharePercent >= 10}" th:text="${bar.fixedSharePercent} + '%'">50%</span>
+                                </div>
+                                <div class="total-income-segment total-income-sti"
+                                     th:style="'width:' + ${bar.stiSharePercent} + '%'">
+                                    <span th:if="${bar.stiSharePercent >= 8}" th:text="${bar.stiSharePercent} + '%'">30%</span>
+                                </div>
+                                <div class="total-income-segment total-income-lti"
+                                     th:style="'width:' + ${bar.ltiSharePercent} + '%'">
+                                    <span th:if="${bar.ltiSharePercent >= 8}" th:text="${bar.ltiSharePercent} + '%'">20%</span>
+                                </div>
+                            </div>
+                        </div>
+                        <div class="total-income-legend">
+                            <span><i class="legend-fix"></i>FIX</span>
+                            <span><i class="legend-sti"></i>STI</span>
+                            <span><i class="legend-lti"></i>LTI</span>
+                        </div>
+                    </div>
+
+                    <div class="total-income-scale">
+                        <span class="scale-title">Переменное вознаграждение</span>
+                        <span class="scale-high">Высокое</span>
+                        <span class="scale-low">Низкое</span>
+                    </div>
+
+                    <div class="total-income-scatter-wrap">
+                        <div class="total-income-scatter">
+                            <div class="scatter-mid-x"></div>
+                            <div class="scatter-mid-y"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:10%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:20%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:30%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:40%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:60%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:70%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:80%"></div>
+                            <div class="scatter-grid-line scatter-grid-x" style="left:90%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:10%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:20%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:30%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:40%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:60%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:70%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:80%"></div>
+                            <div class="scatter-grid-line scatter-grid-y" style="bottom:90%"></div>
+                            <div class="total-income-point"
+                                 th:each="point : ${analytics.totalIncomeAnalysis.points}"
+                                 th:classappend="${point.client} ? ' total-income-client-point' : ''"
+                                 th:style="'left:' + ${point.xPercent} + '%; bottom:' + ${point.yPercent} + '%'">
+                                <span th:text="${point.label}"></span>
+                            </div>
+                        </div>
+                        <div class="scatter-y-label">STI+LTI</div>
+                        <div class="scatter-x-label">Фиксированное вознаграждение</div>
+                        <div class="scatter-low-label">Низкое</div>
+                        <div class="scatter-high-label">Высокое</div>
+                        <p class="scatter-note">Ось X - FIX в абсолютном значении в выборке<br>Ось Y - Variable: STI+LTI в абсолютном значении в выборке</p>
+                    </div>
+                </div>
+                <p class="total-income-footnote">Компании отсортированы по возрастанию доли фиксированного дохода в совокупном доходе. Нумерация компаний может не совпадать с порядком перечисления в списке выборки.</p>
+            </section>
+        </section>
+    </main>
+</body>
+</html>

@@ -5,13 +5,13 @@
          http://maven.apache.org/xsd/maven-4.0.0.xsd">
     <modelVersion>4.0.0</modelVersion>
 
-    <groupId>com.proposal</groupId>
-    <artifactId>proposal-app</artifactId>
+    <groupId>com.excelcharts</groupId>
+    <artifactId>excel-charts-app</artifactId>
     <version>1.0.0</version>
     <packaging>jar</packaging>
 
-    <name>Commercial Proposal App</name>
-    <description>MVP for creating commercial proposals</description>
+    <name>Excel Charts App</name>
+    <description>Excel compensation analytics charts application</description>
 
     <parent>
         <groupId>org.springframework.boot</groupId>
@@ -40,26 +40,8 @@
 
         <dependency>
             <groupId>org.springframework.boot</groupId>
-            <artifactId>spring-boot-starter-data-jpa</artifactId>
-        </dependency>
-
-        <dependency>
-            <groupId>com.h2database</groupId>
-            <artifactId>h2</artifactId>
-            <scope>runtime</scope>
-        </dependency>
-
-        <dependency>
-            <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-test</artifactId>
             <scope>test</scope>
-        </dependency>
-
-        <!-- OpenAI Integration -->
-        <dependency>
-            <groupId>com.openai</groupId>
-            <artifactId>openai-java</artifactId>
-            <version>0.20.0</version>
         </dependency>
 
         <!-- File Upload & Processing -->
@@ -72,20 +54,6 @@
             <groupId>org.apache.poi</groupId>
             <artifactId>poi-ooxml</artifactId>
             <version>5.2.5</version>
-        </dependency>
-
-        <!-- JSON Processing (already included, but explicit) -->
-        <dependency>
-            <groupId>com.fasterxml.jackson.core</groupId>
-            <artifactId>jackson-databind</artifactId>
-            <version>2.15.2</version>
-        </dependency>
-
-        <!-- Lombok for reducing boilerplate (optional but helpful) -->
-        <dependency>
-            <groupId>org.projectlombok</groupId>
-            <artifactId>lombok</artifactId>
-            <optional>true</optional>
         </dependency>
     </dependencies>
 
